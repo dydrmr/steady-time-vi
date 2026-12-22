@@ -13,40 +13,16 @@ void RateHistory::push(float seconds, float target) {
     targets_.back() = target;
 }
 
-bool RateHistory::update(int hour, int minute, unsigned long long nowMs, float target) {
+bool RateHistory::update(int hour, int minute, float seconds, float target) {
     constexpr int kDay = 24 * 60;
     const int now = hour * 60 + minute;
-    if (now == last_) {
-        target_ = target;
-        return false;
-    }
     const int passed = last_ < 0 ? 0 : (now - last_ + kDay) % kDay;
-    const bool next = passed == 1;
-    // The first minute after the start or a jump had already begun when it was first seen.
-    if (next) push(timing_ ? static_cast<float>(nowMs - changedAt_) / 1000.0f : 0.0f, target_);
+    if (passed == 1) push(seconds, target_);
     else
         for (int i = 0; i < std::min(passed, kMinutes); i++) push(0.0f, 0.0f);
     target_ = target;
-    timing_ = next;
     last_ = now;
-    changedAt_ = nowMs;
     return passed > 0;
-}
-
-RateHistory::Values RateHistory::smoothed() const {
-    Values out = {};
-    for (int i = 0; i < kMinutes; i++) {
-        if (values_[i] <= 0.0f) continue;
-        // The median of a minute and its neighbours; for the newest, of the last three. Of two, the shorter.
-        const int from = i == kMinutes - 1 ? i - 2 : i - 1;
-        float near[3];
-        int n = 0;
-        for (int k = from; k < from + 3; k++)
-            if (k >= 0 && k < kMinutes && values_[k] > 0.0f) near[n++] = values_[k];
-        std::sort(near, near + n);
-        out[i] = near[(n - 1) / 2];
-    }
-    return out;
 }
 
 float axisTop(float value) {

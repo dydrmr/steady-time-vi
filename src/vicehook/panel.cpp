@@ -129,11 +129,25 @@ void DebugPanel::draw() const {
 }
 
 void DebugPanel::setHistory(const RateHistory& history) {
-    history_ = history.smoothed();
+    history_ = history.values();
     targets_ = history.targets();
-    const float most = std::max(*std::max_element(history_.begin(), history_.end()),
-                                *std::max_element(targets_.begin(), targets_.end()));
-    axisTop_ = most > 0.0f ? axisTop(most) : 0.0f;
+    const float most = std::max({*std::max_element(history_.begin(), history_.end()),
+                                 *std::max_element(targets_.begin(), targets_.end()), nowSeconds_, nowTarget_});
+    setAxis(most > 0.0f ? axisTop(most) : 0.0f);
+}
+
+void DebugPanel::setNow(double minuteFraction, float seconds, float target) {
+    fraction_ = static_cast<float>(minuteFraction);
+    nowSeconds_ = seconds;
+    nowTarget_ = target;
+    // Only up; down again when a minute ends. So the axis doesn't flicker between two sizes.
+    const float most = std::max(seconds, target);
+    if (most > 0.0f && axisTop(most) > axisTop_) setAxis(axisTop(most));
+}
+
+void DebugPanel::setAxis(float top) {
+    if (top == axisTop_) return;
+    axisTop_ = top;
     char text[16];
     snprintf(text, sizeof text, "%g s", axisTop_);
     topLabel_ = text;
@@ -142,7 +156,8 @@ void DebugPanel::setHistory(const RateHistory& history) {
     axisWidth_ = std::max(vh.getTextWidth(topLabel_.c_str(), kSmallSize), vh.getTextWidth(middleLabel_.c_str(), kSmallSize));
 }
 
-// Real seconds per game minute over the last 120 game minutes, now at the right.
+// Real seconds per game minute over the last 120 game minutes. Now is at the right edge: the minutes that ended move
+// left as this one passes.
 void DebugPanel::drawChart(float left, float right, float top) const {
     textAt("Seconds per game minute", left, top + kRowHeight / 2, kTextSize, kLabel, 0);
     // Key, at the right: the measured line, and the pace set.
@@ -161,23 +176,32 @@ void DebugPanel::drawChart(float left, float right, float top) const {
     textAt("120 min ago", plotLeft, bottom + kAxisHeight / 2 + 0.002f, kSmallSize, kLabel, 0);
     textAt("now", right, bottom + kAxisHeight / 2 + 0.002f, kSmallSize, kLabel, 2);
 
-    const float step = width / (RateHistory::kMinutes - 1);
+    constexpr int kLast = RateHistory::kMinutes - 1;
+    const float step = width / kLast;
+    const auto xOf = [&](int i) { return right - step * (static_cast<float>(kLast - i) + fraction_); };  // its end
     const auto yOf = [&](float v) { return bottom - v / axisTop_ * kPlotHeight; };
-    for (int i = 0; i < RateHistory::kMinutes; i++) {  // the pace set, as steps under the measured line
-        if (targets_[i] <= 0.0f) continue;
-        const float x = plotLeft + step * static_cast<float>(i);
-        const float from = i > 0 && targets_[i - 1] > 0.0f ? x - step : x - step / 2;
-        if (i > 0 && targets_[i - 1] > 0.0f && targets_[i - 1] != targets_[i])
-            vh.drawLine(x - step, yOf(targets_[i - 1]), x - step, yOf(targets_[i]), kLineWidth, kTarget);
-        vh.drawLine(from, yOf(targets_[i]), x, yOf(targets_[i]), kLineWidth, kTarget);
+    // A line that ends at the plot's left edge.
+    const auto line = [&](float x1, float y1, float x2, float y2, uint32_t colour) {
+        if (x2 < plotLeft) return;
+        if (x1 < plotLeft) {
+            y1 += (y2 - y1) * (plotLeft - x1) / (x2 - x1);
+            x1 = plotLeft;
+        }
+        vh.drawLine(x1, y1, x2, y2, kLineWidth, colour);
+    };
+    // After the last minute that ended (kLast) comes the one now.
+    for (int i = 0; i <= kLast + 1; i++) {  // the pace set, as steps under the measured line
+        const float set = i > kLast ? nowTarget_ : targets_[i], before = i > 0 ? targets_[i - 1] : 0.0f;
+        if (set <= 0.0f) continue;
+        const float from = xOf(i - 1), to = i > kLast ? right : xOf(i);
+        if (before > 0.0f && before != set) line(from, yOf(before), from, yOf(set), kTarget);
+        line(from, yOf(set), to, yOf(set), kTarget);
     }
-    for (int i = 0; i < RateHistory::kMinutes; i++) {
-        if (history_[i] <= 0.0f) continue;
-        const float x = plotLeft + step * static_cast<float>(i);
-        const bool before = i > 0 && history_[i - 1] > 0.0f;
-        const bool after = i + 1 < RateHistory::kMinutes && history_[i + 1] > 0.0f;
-        if (before) vh.drawLine(x - step, yOf(history_[i - 1]), x, yOf(history_[i]), kLineWidth, kAccent);
-        else if (!after) vh.drawLine(x - step, yOf(history_[i]), x, yOf(history_[i]), kLineWidth, kAccent);  // alone
+    for (int i = 0; i <= kLast + 1; i++) {
+        const float value = i > kLast ? nowSeconds_ : history_[i], before = i > 0 ? history_[i - 1] : 0.0f;
+        if (value <= 0.0f) continue;
+        // After a gap: level, through the minute it was measured in.
+        line(xOf(i - 1), yOf(before > 0.0f ? before : value), i > kLast ? right : xOf(i), yOf(value), kAccent);
     }
 }
 

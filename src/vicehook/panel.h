@@ -18,6 +18,9 @@ public:
     void set(State state, Phase phase, const Settings& settings, int hour, int minute, int second, const LiveRate& rate,
              const DayLength& game);
     void setHistory(const RateHistory& history);
+    // The right end of the chart, every frame: how much of the game minute has passed (0 to 1), and the pace measured
+    // and set now, 0 for none.
+    void setNow(double minuteFraction, float seconds, float target);
     // Every frame.
     void draw() const;
 
@@ -30,12 +33,14 @@ private:
     using Rows = std::array<Row, 7>;
 
     void measure();
+    void setAxis(float top);
     void drawChart(float left, float right, float top) const;
 
     Rows rows_ = {};
     float width_ = 0.0f;
     RateHistory::Values history_ = {};
     RateHistory::Values targets_ = {};
+    float fraction_ = 0.0f, nowSeconds_ = 0.0f, nowTarget_ = 0.0f;
     float axisTop_ = 0.0f;  // 0: no history yet
     std::string topLabel_, middleLabel_;
     float axisWidth_ = 0.0f;  // of the two labels

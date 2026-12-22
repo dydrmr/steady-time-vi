@@ -190,8 +190,11 @@ void run() {
             const int hour = g_clock.hour();
             if (state == State::Waiting || hour < 0) live.reset();
             else live.update(preciseMs(), g_clock.msOfDay());
+            const float measured = live.frozen() ? 0.0f : static_cast<float>(live.secondsPerMinute());
             const float target = state == State::Applied ? targetSeconds(g_settings, hour) : 0.0f;
-            if (state != State::Waiting && history.update(hour, g_clock.minute(), now, target)) panel.setHistory(history);
+            if (state != State::Waiting && history.update(hour, g_clock.minute(), measured, target))
+                panel.setHistory(history);
+            panel.setNow(std::fmod(g_clock.msOfDay(), 60000.0) / 60000.0, measured, target);
             if (now + kPollMs == checkAt) {
                 if (state != State::Waiting && state != State::Applied && now >= gameLengthAt) {
                     gameLength = gameDay(g_clock);

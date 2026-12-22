@@ -79,6 +79,13 @@ int main() {
         if (p && (p = strchr(p, '\n'))) sscanf(p + 1, "T|%*f|%*f|%*f|%*x|%*d|%lf s", &s);
         return s; };
     menu(1, 8); runFor(1500); printf("readout 1.5 s after setting 8 s: %.2f s\n", readout()); CHECK(std::fabs(readout() - 8) < .4);
+    // The chart too, at its right edge, and it moves within a minute.
+    auto chartEnd = [&](float* fromX) { const char* last = nullptr; for (const char* p = frame(); (p = strstr(p, "L|")); p++) last = p;
+        float x = 0, y = 0, x2 = 0, y2 = 0; if (last) sscanf(last, "L|%f|%f|%f|%f", &x, &y, &x2, &y2); if (fromX) *fromX = x; return y2; };
+    float x1 = 0, x2 = 0; const float level = chartEnd(&x1); fputs(frame(), stderr); fputs("END\n", stderr);
+    runFor(500); CHECK(std::fabs(chartEnd(&x2) - level) < .002f && x2 != x1);
+    menu(1, 3); runFor(900); CHECK(chartEnd(nullptr) > level + .02f);  // 2 s: lower, before the minute is over
+    menu(1, 8); runFor(1500);
     auto freeze = get<void (*)(int)>("fakeFreeze");
     freeze(1); runFor(1000); CHECK(!strstr(frame(), "|Time frozen\n") && std::fabs(readout() - 8) < .4);
     runFor(1000); CHECK(strstr(frame(), "|Time frozen\n"));

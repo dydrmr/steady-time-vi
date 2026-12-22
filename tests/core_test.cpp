@@ -98,16 +98,15 @@ int main() {
       t.update(m, now); CHECK(!minute(900) && t.count() == 0 && t.secondsPerMinute(3) == 0);
       CHECK(minute(4000) && t.secondsPerMinute(3) == 4);
       minute(60000); CHECK(t.secondsPerMinute(3) == 4); minute(4000); CHECK(t.secondsPerMinute(3) == 4); }
-    { RateHistory h; unsigned long long now = 0; int m = 23 * 60 + 50; float target = 4;
-      auto pass = [&](int ms, int by = 1) { now += ms; m = (m + by) % 1440; return h.update(m / 60, m % 60, now, target); };
-      h.update(m / 60, m % 60, now, target); CHECK(!h.update(m / 60, m % 60, now + 5, target));
-      pass(500); CHECK(h.smoothed()[119] == 0 && h.targets()[119] == 4);
-      for (int i = 0; i < 20; i++) pass(i == 10 ? 60000 : 4000);
-      auto v = h.smoothed(); CHECK(v[119] == 4 && v[100] == 4 && v[99] == 0);
-      target = 0; pass(2000); CHECK(h.targets()[119] == 4);  // the minute that ended had 4 set
-      pass(2000); CHECK(h.targets()[119] == 0);
-      pass(100, 30); CHECK(h.smoothed()[119] == 0 && h.targets()[100] == 0);
-      pass(100, 600); for (float x : h.smoothed()) CHECK(x == 0); }
+    { RateHistory h; int m = 23 * 60 + 50; float target = 4;
+      auto pass = [&](float seconds, int by = 1) { m = (m + by) % 1440; return h.update(m / 60, m % 60, seconds, target); };
+      CHECK(!pass(4, 0) && !pass(4, 0));
+      for (int i = 0; i < 20; i++) CHECK(pass(i == 0 ? 0.f : 4.f));  // over midnight; the first not measured yet
+      CHECK(h.values()[119] == 4 && h.values()[101] == 4 && h.values()[100] == 0 && h.targets()[100] == 4);
+      target = 0; pass(2); CHECK(h.values()[119] == 2 && h.targets()[119] == 4);  // the minute that ended had 4 set
+      pass(2); CHECK(h.targets()[119] == 0);
+      pass(2, 30); CHECK(h.values()[119] == 0 && h.targets()[100] == 0 && h.values()[89] == 2);
+      pass(2, 600); for (float x : h.values()) CHECK(x == 0); }
     CHECK(axisTop(4) == 6 && axisTop(2) == 3 && axisTop(1.5f) == 2 && axisTop(9.9f) == 20 && axisTop(30) == 40);
     puts(fails ? "core: FAILED" : "core: ok"); return fails != 0;
 }
