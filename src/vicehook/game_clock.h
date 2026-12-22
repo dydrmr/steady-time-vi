@@ -14,6 +14,7 @@ public:
     bool attach();
     int hour() override;
     int minute();
+    int second();
     double dayFraction() override;
     double msOfDay();
     bool onMission() override;

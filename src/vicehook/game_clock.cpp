@@ -58,6 +58,7 @@ bool ViceHookClock::valid() const {
 
 int ViceHookClock::hour() { return valid() ? clock_->hour : -1; }
 int ViceHookClock::minute() { return valid() ? clock_->minute : -1; }
+int ViceHookClock::second() { return valid() ? clock_->second : -1; }
 
 double ViceHookClock::msOfDay() {
     if (!valid()) return 0.0;

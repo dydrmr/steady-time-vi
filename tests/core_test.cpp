@@ -65,6 +65,29 @@ int main() {
       for (int i = 0; i < 30; i++) { got += p.update(t, g); t += 100; }  // a stopped clock
       CHECK(got == 0); g += 7200000; CHECK(!p.update(t, g));  // a time skip
     }
+    { LiveRate r; double t = 1000, g = 86400000.0 - 20000;  // over midnight
+      // MS of frames of 16 ms, at SECONDS per game minute (0: stopped).
+      auto run = [&](double ms, double seconds) {
+          for (double end = t + ms; t < end;) { t += 16; if (seconds > 0) g = std::fmod(g + 16 * 60 / seconds, 86400000.0); r.update(t, std::floor(g)); } };
+      auto near = [&](double s) { return !r.frozen() && std::fabs(r.secondsPerMinute() / s - 1) < .005; };
+      r.update(t, g); run(300, 8); CHECK(r.secondsPerMinute() == 0 && !r.frozen());
+      run(300, 8); CHECK(near(8)); run(4000, 8); CHECK(near(8));
+      run(1300, 2); CHECK(near(2));                          // a new pace within its window
+      r.restart(); CHECK(near(2)); run(600, 8); CHECK(near(8));  // or sooner, when told
+      run(1400, 0); CHECK(near(8));                          // the last value until it is surely frozen
+      run(200, 0); CHECK(r.frozen()); r.restart(); run(200, 0); CHECK(r.frozen());
+      t += 5000; run(200, 0); CHECK(r.frozen());             // paused meanwhile
+      g += 7200000; run(200, 0); CHECK(r.frozen());          // held at another time
+      run(600, 8); CHECK(near(8));
+      t += 5000; run(100, 8); CHECK(near(8)); run(1000, 8); CHECK(near(8));  // a pause
+      g = 36000000; run(100, 8); CHECK(near(8)); run(1000, 8); CHECK(near(8));  // the clock set
+      for (int i = 0; i < 200; i++) { t += 16; r.update(t, g + (i % 2) * 120); }  // held by setting it back each time
+      CHECK(r.frozen());
+      g += 120; run(4000, 3600); CHECK(!r.frozen() && std::fabs(r.secondsPerMinute() / 3600 - 1) < .1);  // the slowest: 17 ms a second
+      run(2000, .1); CHECK(near(.1)); }                      // the fastest
+    { LiveRate r; double g = 0;                              // a clock that moves in whole seconds, one a second
+      for (double t = 0; t < 10000; t += 16) { r.update(t, std::floor(t / 1000) * 1000 + g); CHECK(!r.frozen()); }
+      CHECK(std::fabs(r.secondsPerMinute() / 60 - 1) < .03); }
     { Fake g; g.tod = 2; DayLength d = gameDay(g); CHECK(std::fabs(d.daySeconds - 840) < 1e-6 && std::fabs(d.nightSeconds - 600) < 1e-6);
       d = settingsDay(st); CHECK(d.daySeconds == 3360 && d.nightSeconds == 600);
       g.tod = 0; d = gameDay(g); CHECK(d.daySeconds == 0); }

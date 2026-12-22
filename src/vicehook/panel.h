@@ -13,7 +13,8 @@ class DebugPanel {
 public:
     // New contents; cheap when nothing changed.
     // GAME: how long the day lasts at the game's own pace.
-    void set(State state, const Settings& settings, int hour, int minute, double secondsPerMinute, const DayLength& game);
+    void set(State state, const Settings& settings, int hour, int minute, int second, const LiveRate& rate,
+             const DayLength& game);
     void setHistory(const RateHistory& history);
     // Every frame.
     void draw() const;

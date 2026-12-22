@@ -18,7 +18,6 @@ namespace {
 
 constexpr char kVersion[] = "2.0.0";
 constexpr DWORD kPollMs = 100;
-constexpr int kShownMinutes = 3;          // the readout shows the rate over the last 3 game minutes
 constexpr ULONGLONG kSaveDelayMs = 1000;  // after the last change in the menu
 constexpr ULONGLONG kGameDayEveryMs = 10000;  // the day at the game's own pace, worked out again
 // The menu's choices of seconds per game minute; a value from the ini that isn't one of them is added.
@@ -30,6 +29,14 @@ Settings g_settings;
 ViceHookClock g_clock;
 ClockRate g_rate;
 ULONGLONG g_saveAt = 0;  // 0: nothing to save
+
+// In ms. GetTickCount64 moves in steps of about 16 ms, too coarse to time a second with.
+double preciseMs() {
+    LARGE_INTEGER count, frequency;
+    QueryPerformanceCounter(&count);
+    QueryPerformanceFrequency(&frequency);
+    return static_cast<double>(count.QuadPart) * 1000.0 / static_cast<double>(frequency.QuadPart);
+}
 
 void log(const std::string& text) { vh.logLine(("Steady Time: " + text).c_str()); }
 
@@ -136,6 +143,7 @@ void run() {
 
     MinuteTimer timer;
     PaceMeter pace;
+    LiveRate live;
     RateHistory history;  // of every pace, so it goes on when the timer starts over
     DebugPanel panel;
     DayLength gameLength = {0.0, 0.0};
@@ -156,6 +164,7 @@ void run() {
                 else log(status);
                 timer.restart();
                 pace.reset();
+                live.restart();
             }
             // Keeps it to the pace set: whatever the game's sums leave over is corrected, half at a time.
             if (state == State::Applied && pace.update(now, g_clock.msOfDay())) {
@@ -179,6 +188,8 @@ void run() {
         }
         if (g_settings.debug) {
             const int hour = g_clock.hour();
+            if (state == State::Waiting || hour < 0) live.reset();
+            else live.update(preciseMs(), g_clock.msOfDay());
             const float target = state == State::Applied ? targetSeconds(g_settings, hour) : 0.0f;
             if (state != State::Waiting && history.update(hour, g_clock.minute(), now, target)) panel.setHistory(history);
             if (now + kPollMs == checkAt) {
@@ -186,7 +197,7 @@ void run() {
                     gameLength = gameDay(g_clock);
                     gameLengthAt = now + kGameDayEveryMs;
                 }
-                panel.set(state, g_settings, hour, g_clock.minute(), timer.secondsPerMinute(kShownMinutes), gameLength);
+                panel.set(state, g_settings, hour, g_clock.minute(), g_clock.second(), live, gameLength);
             }
             panel.draw();
         }

@@ -46,6 +46,8 @@ E BOOL nativeExists(uint64_t id) { return id == 0x5729033625EDA6F2; }
 E void fakeCutscene(int on) { g_cutscene = on; }
 E void* getGameBase() { return g_mem; }
 E void unloadHandlerRegister(HMODULE, void (*h)()) { g_unload = h; }
+static int g_frozen;
+E void fakeFreeze(int on) { g_frozen = on; }  // the game holds its clock, as in some missions
 static int g_reads;
 E int fakeReads() { return g_reads; }
 E BOOL memRead(const void* a, void* o, size_t n) { g_reads++; memcpy(o, a, n); return TRUE; }
@@ -67,7 +69,7 @@ static void WINAPI fiber(void*) { g_main(); }
 E void fakeTick(double ms) {
     if (!g_fiber) g_fiber = CreateFiber(0, fiber, nullptr);
     g_frame[0] = 0; SwitchToFiber(g_fiber);
-    for (double left = ms; left > 0; left -= 1) {
+    for (double left = g_frozen ? 0 : ms; left > 0; left -= 1) {
         double step = left < 1 ? left : 1;
         g_ms += step * 60000.0 * tod((float)(g_ms / 86400000.0)) * *scale() * g_error / msPerMinute();
     }

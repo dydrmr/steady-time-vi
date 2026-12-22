@@ -94,6 +94,38 @@ private:
     double result_ = 0.0;
 };
 
+// The pace right now, for the readout: real seconds per game minute over the last second, and whether the clock stands
+// still. PaceMeter is slower and steadier, for the correction.
+class LiveRate {
+public:
+    void reset() { *this = LiveRate(); }
+    // Measures afresh, after a change of pace. The last value stays until there is a new one.
+    void restart() { count_ = 0; }
+    // Call every frame.
+    void update(double realMs, double gameMsOfDay);
+    // The clock is held at one time (some missions do that).
+    bool frozen() const { return frozen_; }
+    // 0 before the first value.
+    double secondsPerMinute() const { return result_; }
+
+private:
+    struct Sample {
+        double real, game;
+    };
+    void begin(double realMs, double gameMs);
+
+    static constexpr int kMaxSamples = 32;
+    Sample samples_[kMaxSamples] = {};  // oldest first; the clock had moved on at each
+    int count_ = 0;                     // 0: start over at the next update
+    Sample moved_ = {};                 // when the clock last moved on, and to where
+    double game_ = 0.0;                 // the clock then, counted on past midnight
+    double lastReal_ = 0.0;             // the last update
+    double resultAt_ = 0.0;
+    double result_ = 0.0;
+    bool running_ = false;  // the clock has moved on since the start; timed from the first move
+    bool frozen_ = false;
+};
+
 // Measures how long a game minute lasts in real time, over the last few minutes.
 class MinuteTimer {
 public:

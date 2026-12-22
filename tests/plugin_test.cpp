@@ -71,6 +71,19 @@ int main() {
     { const char* p = strstr(frame(), "|1 game minute\n"); double s = 0; if (p && (p = strchr(p, '\n'))) sscanf(p + 1, "T|%*f|%*f|%*f|%*x|%*d|%lf s", &s);
       printf("readout: 1 game minute = %.2f s (0.5)\n", s); CHECK(std::fabs(s - .5) < .05);
       CHECK(strstr(frame(), "8a96a4ff\n") && strstr(frame(), "ffb347ff\n")); fprintf(stderr, "%s", frame()); }
+    { int h, m, s; const char* p = strstr(frame(), "|Game time\n"); double at = gameMs() / 1000;  // the frame is a tick older
+      CHECK(p && (p = strchr(p, '\n')) && sscanf(p + 1, "T|%*f|%*f|%*f|%*x|%*d|%d:%d:%d", &h, &m, &s) == 3 &&
+            std::fabs(h * 3600 + m * 60 + s - at) < 30); }
+    // Slower: seen long before the 8 s minute is over. Then the game holds the clock.
+    auto readout = [&] { const char* p = strstr(frame(), "|1 game minute\n"); double s = -1;
+        if (p && (p = strchr(p, '\n'))) sscanf(p + 1, "T|%*f|%*f|%*f|%*x|%*d|%lf s", &s);
+        return s; };
+    menu(1, 8); runFor(1500); printf("readout 1.5 s after setting 8 s: %.2f s\n", readout()); CHECK(std::fabs(readout() - 8) < .4);
+    auto freeze = get<void (*)(int)>("fakeFreeze");
+    freeze(1); runFor(1000); CHECK(!strstr(frame(), "|Time frozen\n") && std::fabs(readout() - 8) < .4);
+    runFor(1000); CHECK(strstr(frame(), "|Time frozen\n"));
+    *flag = 1; runFor(500); CHECK(strstr(frame(), "|Time frozen\n")); *flag = 0;  // a mission starting doesn't hide it
+    freeze(0); runFor(1200); CHECK(!strstr(frame(), "|Time frozen\n") && std::fabs(readout() - 8) < .4);
     *scale = .9f; step(); step(); CHECK(*scale == .9f); unload(); CHECK(*scale == .9f); FreeLibrary(m);  // another mod
 
     // An ini from before 2.0: written again, keeping Debug.

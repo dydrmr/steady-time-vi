@@ -132,6 +132,66 @@ bool PaceMeter::update(unsigned long long realMs, double gameMs) {
     return true;
 }
 
+void LiveRate::begin(double realMs, double gameMs) {
+    moved_ = samples_[0] = {realMs, gameMs};
+    count_ = 1;
+    game_ = 0.0;
+    samples_[0].game = 0.0;
+    resultAt_ = realMs;
+    running_ = false;
+}
+
+void LiveRate::update(double realMs, double gameMs) {
+    constexpr double kDayMs = 86400000.0;
+    constexpr double kWindowMs = 1000.0;   // measured over this long
+    constexpr double kFirstMs = 500.0;     // the first value after a start
+    constexpr double kRefreshMs = 250.0;   // a new value this often, so that it can be read
+    constexpr double kSampleMs = 50.0;     // between samples
+    constexpr double kFrozenMs = 1500.0;   // standing still for this long is frozen
+    constexpr double kHeldMs = 10000.0;    // game time: set back by less is a clock being held in place
+    const double gap = realMs - lastReal_;
+    lastReal_ = realMs;
+    // Not called for half a second: the game was paused or loading.
+    if (count_ == 0 || gap > 500.0) return begin(realMs, gameMs);
+
+    double step = gameMs - moved_.game;
+    if (step < -kDayMs / 2) step += kDayMs;  // midnight
+    else if (step > kDayMs / 2) step -= kDayMs;
+    // The clock was set: back, or forward by more than it can run (0.1 s per game minute is 600 ms a ms).
+    const double real = realMs - moved_.real;
+    if (step < -kHeldMs || step > 1500.0 * real + 5000.0) return begin(realMs, gameMs);
+
+    if (step <= 0.0) {
+        if (real >= kFrozenMs) {
+            frozen_ = true;
+            running_ = false;
+            result_ = 0.0;
+        }
+        return;
+    }
+    if (!running_) {  // it may have stood still until now
+        begin(realMs, gameMs);
+        running_ = true;
+        return;
+    }
+    game_ += step;
+    moved_ = {realMs, gameMs};
+    // One sample from before the window stays, so that it always spans the whole of it.
+    int old = 0;
+    while (old + 1 < count_ && realMs - samples_[old + 1].real >= kWindowMs) old++;
+    if (old > 0) {
+        std::copy(samples_ + old, samples_ + count_, samples_);
+        count_ -= old;
+    }
+    const double span = realMs - samples_[0].real;
+    if (span >= kFirstMs && (result_ <= 0.0 || realMs - resultAt_ >= kRefreshMs)) {
+        result_ = span / 1000.0 / ((game_ - samples_[0].game) / 60000.0);
+        resultAt_ = realMs;
+        frozen_ = false;
+    }
+    if (count_ < kMaxSamples && realMs - samples_[count_ - 1].real >= kSampleMs) samples_[count_++] = {realMs, game_};
+}
+
 void MinuteTimer::restart() {
     lastMinute_ = -1;
     timing_ = false;

@@ -58,11 +58,14 @@ std::string paceText(State state, const Settings& s, int hour) {
 
 }  // namespace
 
-void DebugPanel::set(State state, const Settings& settings, int hour, int minute, double secondsPerMinute,
+void DebugPanel::set(State state, const Settings& settings, int hour, int minute, int second, const LiveRate& live,
                      const DayLength& game) {
-    char clock[16] = "--:--", rate[32] = "measuring...";
-    if (state != State::Waiting) snprintf(clock, sizeof clock, "%02d:%02d", hour, minute);
-    if (secondsPerMinute > 0.0 && state != State::Waiting) snprintf(rate, sizeof rate, "%.2f s", secondsPerMinute);
+    char clock[16] = "--:--:--", rate[32] = "measuring...";
+    if (state != State::Waiting) snprintf(clock, sizeof clock, "%02d:%02d:%02d", hour, minute, second);
+    if (state != State::Waiting) {
+        if (live.frozen()) snprintf(rate, sizeof rate, "Time frozen");
+        else if (live.secondsPerMinute() > 0.0) snprintf(rate, sizeof rate, "%.2f s", live.secondsPerMinute());
+    }
     // Our lengths while the mod sets the pace, else the game's own.
     const DayLength d = state == State::Applied ? settingsDay(settings) : game;
     const bool known = state != State::Waiting && d.daySeconds > 0.0;
