@@ -5,6 +5,8 @@ seconds one game minute lasts, by day and by night. The game's own pace speeds u
 Steady Time keeps it even. By default a game minute lasts 4 real seconds. During missions and cutscenes it steps aside
 and the game sets the pace.
 
+![Before: the game sets the pace, and a game minute shrinks from over 5 to 2.5 real seconds. After: Steady Time sets the pace, and every game minute lasts 2 seconds.](images/before-after.png)
+
 > **Disclaimer:** This mod was created with [Claude Code](https://claude.com/claude-code), Anthropic's AI coding tool.
 
 ## Install
