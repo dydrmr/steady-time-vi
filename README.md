@@ -5,6 +5,8 @@ seconds one game minute lasts, by day and by night. The game's own pace speeds u
 Steady Time keeps it even. By default a game minute lasts 4 real seconds. During missions and cutscenes it steps aside
 and the game sets the pace.
 
+> **Disclaimer:** This mod was created with [Claude Code](https://claude.com/claude-code), Anthropic's AI coding tool.
+
 ## Install
 
 1. You need ViceHook 0.12.0 or newer.
