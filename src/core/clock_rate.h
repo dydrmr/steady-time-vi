@@ -153,8 +153,6 @@ struct DayLength {
     double daySeconds, nightSeconds;
 };
 DayLength settingsDay(const Settings& settings);
-// At the game's own pace: its curve, minute by minute.
-DayLength gameDay(GameClock& game);
 // "45 s", "56 min", "1 h 36 min"
 std::string durationText(double seconds);
 

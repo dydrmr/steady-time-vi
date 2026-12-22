@@ -19,7 +19,6 @@ namespace {
 constexpr char kVersion[] = "1.0.0";
 constexpr DWORD kPollMs = 100;
 constexpr ULONGLONG kSaveDelayMs = 1000;  // after the last change in the menu
-constexpr ULONGLONG kGameDayEveryMs = 10000;  // the day at the game's own pace, worked out again
 // The menu's choices of seconds per game minute; a value from the ini that isn't one of them is added.
 constexpr float kChoices[] = {0.5f, 1, 1.5f, 2, 3, 4, 5, 6, 8, 10, 12, 15, 20, 30, 45, 60};
 
@@ -146,8 +145,6 @@ void run() {
     LiveRate live;
     RateHistory history;  // of every pace, so it goes on when the timer starts over
     DebugPanel panel;
-    DayLength gameLength = {0.0, 0.0};
-    ULONGLONG gameLengthAt = 0;
     State state = State::Waiting;
     std::string status;
     float loggedCorrection = 1.0f;
@@ -196,14 +193,10 @@ void run() {
                 panel.setHistory(history);
             panel.setNow(std::fmod(g_clock.msOfDay(), 60000.0) / 60000.0, measured, target);
             if (now + kPollMs == checkAt) {
-                if (state != State::Waiting && state != State::Applied && now >= gameLengthAt) {
-                    gameLength = gameDay(g_clock);
-                    gameLengthAt = now + kGameDayEveryMs;
-                }
                 const Phase phase = g_clock.inCutscene()  ? Phase::Cutscene
                                     : g_clock.onMission() ? Phase::Mission
                                                           : Phase::Freeroam;
-                panel.set(state, phase, g_settings, hour, g_clock.minute(), g_clock.second(), live, gameLength);
+                panel.set(state, phase, g_settings, hour, g_clock.minute(), g_clock.second(), live, now);
             }
             panel.draw();
         }

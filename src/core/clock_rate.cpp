@@ -223,18 +223,6 @@ DayLength settingsDay(const Settings& s) {
     return {cleanSeconds(s.daySeconds) * kDayMinutes, cleanSeconds(s.nightSeconds) * static_cast<double>(kNightMinutes)};
 }
 
-DayLength gameDay(GameClock& game) {
-    const int ms = game.msPerGameMinute();
-    DayLength d = {0.0, 0.0};
-    if (ms <= 0) return d;
-    for (int m = 0; m < 24 * 60; m++) {
-        const float tod = game.todScale((static_cast<float>(m) + 0.5f) / (24 * 60));
-        if (!(tod > 0.0f)) return {0.0, 0.0};
-        (isDay(m / 60) ? d.daySeconds : d.nightSeconds) += ms / 1000.0 / tod;
-    }
-    return d;
-}
-
 std::string durationText(double seconds) {
     if (seconds < 59.5) return std::to_string(std::lround(seconds)) + " s";
     const long minutes = std::lround(seconds / 60.0);

@@ -44,8 +44,8 @@ A small window in the upper right corner, in three sections.
 Read from the game:
 
 - **In-game time**, with seconds.
-- **Measured length of 1 minute**: the real seconds a game minute takes now, measured over the last second. "Time frozen"
-  while the game holds its clock, as some missions do.
+- **Measured length of 1 minute**: the real seconds a game minute takes now, measured over the last second. "Time
+  frozen" while the game holds its clock, as some missions do.
 - **Game phase**: Freeroam, Mission or Cutscene (also for a cutscene in a mission).
 
 The pace:
@@ -55,9 +55,11 @@ The pace:
 - A chart of the measured seconds per game minute over the last 120 game minutes, live at its right edge. The gray line
   is the pace set.
 
-How long they last in real time, at your settings or, while the mod isn't setting the pace, at the game's own:
+The lengths in real time:
 
-- **Day**, **Night** and **Full day**.
+- **Day**, **Night** and **Full day** at your settings.
+- While the mod isn't setting the pace, only **Full day**: how long 24 hours would last at the pace measured now,
+  updated once a second ("Time frozen" while the clock is held).
 
 ## Good to know
 

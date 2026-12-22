@@ -37,8 +37,9 @@ constexpr uint32_t kValue = 0xFFFFFFFF;
 constexpr uint32_t kTarget = 0x8A96A4FF;  // the pace set, in the chart
 
 constexpr char kTitle[] = "Steady Time";
-// The rows: data read from the game, then the pace with the chart under it, then the lengths.
-constexpr size_t kPaceRow = 3, kLengthRow = 4, kTotalRow = 6;
+// The rows: data read from the game, then the pace with the chart under it, then the lengths, the full day last.
+constexpr size_t kPaceRow = 3, kLengthRow = 4;
+constexpr unsigned long long kMeasuredDayEveryMs = 1000;
 
 // ViceHook's font: the middle of the capitals is 0.71 x size below the y that drawText takes.
 void textAt(const char* text, float x, float middle, float size, uint32_t colour, int align) {
@@ -70,26 +71,43 @@ const char* phaseText(Phase phase) {
 }  // namespace
 
 void DebugPanel::set(State state, Phase phase, const Settings& settings, int hour, int minute, int second,
-                     const LiveRate& live, const DayLength& game) {
+                     const LiveRate& live, unsigned long long nowMs) {
     char clock[16] = "--:--:--", rate[32] = "Measuring...";
     if (state != State::Waiting) snprintf(clock, sizeof clock, "%02d:%02d:%02d", hour, minute, second);
     if (state != State::Waiting) {
         if (live.frozen()) snprintf(rate, sizeof rate, "Time frozen");
         else if (live.secondsPerMinute() > 0.0) snprintf(rate, sizeof rate, "%.2f s", live.secondsPerMinute());
     }
-    // Our lengths while the mod sets the pace, else the game's own.
-    const DayLength d = state == State::Applied ? settingsDay(settings) : game;
-    const bool known = state != State::Waiting && d.daySeconds > 0.0;
-    Rows rows = {{{"In-game time", clock},
-                  {"Measured length of 1 minute", rate},
-                  {"Game phase", state != State::Waiting ? phaseText(phase) : "-"},
-                  {"Pace", paceText(state, settings, hour)},
-                  {"Day (06:00 to 20:00)", known ? durationText(d.daySeconds) : "-"},
-                  {"Night (20:00 to 06:00)", known ? durationText(d.nightSeconds) : "-"},
-                  {"Full day", known ? durationText(d.daySeconds + d.nightSeconds) : "-"}}};
+    Rows rows = {{"In-game time", clock},
+                 {"Measured length of 1 minute", rate},
+                 {"Game phase", state != State::Waiting ? phaseText(phase) : "-"},
+                 {"Pace", paceText(state, settings, hour)}};
+    if (state == State::Applied) {
+        const DayLength d = settingsDay(settings);
+        rows.push_back({"Day (06:00 to 20:00)", durationText(d.daySeconds)});
+        rows.push_back({"Night (20:00 to 06:00)", durationText(d.nightSeconds)});
+        rows.push_back({"Full day", durationText(d.daySeconds + d.nightSeconds)});
+        measuredDayAt_ = 0;
+    } else {  // the game's pace changes through the day, so only what it comes to now
+        rows.push_back({"Full day", measuredDay(state, live, nowMs)});
+    }
     if (rows == rows_ && width_ > 0.0f) return;
     rows_ = std::move(rows);
     measure();
+}
+
+// The full day at the pace measured now, once a second so that it can be read; at once when it starts or stops.
+std::string DebugPanel::measuredDay(State state, const LiveRate& live, unsigned long long nowMs) {
+    if (state == State::Waiting) return "-";
+    if (live.frozen() || live.secondsPerMinute() <= 0.0) {
+        measuredDayAt_ = 0;
+        return live.frozen() ? "Time frozen" : "Measuring...";
+    }
+    if (measuredDayAt_ == 0 || nowMs - measuredDayAt_ >= kMeasuredDayEveryMs) {
+        measuredDay_ = durationText(live.secondsPerMinute() * (kDayMinutes + kNightMinutes));
+        measuredDayAt_ = nowMs;
+    }
+    return measuredDay_;
 }
 
 void DebugPanel::measure() {
@@ -122,7 +140,7 @@ void DebugPanel::draw() const {
             vh.drawRect(left, y + kDividerHeight / 2, right - left, 0.001f, kLine);
             y += kDividerHeight;
         }
-        const bool total = i == kTotalRow;
+        const bool total = i + 1 == rows_.size();
         textAt(rows_[i].label, left, y + kRowHeight / 2, kTextSize, total ? kValue : kLabel, 0);
         textAt(rows_[i].value.c_str(), right, y + kRowHeight / 2, kTextSize, total ? kAccent : kValue, 2);
     }

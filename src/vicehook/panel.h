@@ -1,8 +1,8 @@
 // The debug readout (Debug=1): a small panel in the upper right corner.
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
-#include <array>
 #include <string>
+#include <vector>
 
 #include "../core/clock_rate.h"
 #include "../core/rate_history.h"
@@ -14,9 +14,9 @@ enum class Phase { Freeroam, Mission, Cutscene };
 class DebugPanel {
 public:
     // New contents; cheap when nothing changed.
-    // PHASE: what the game is doing, also when the mod is off. GAME: how long the day lasts at the game's own pace.
+    // PHASE: what the game is doing, also when the mod is off. NOWMS: the real time.
     void set(State state, Phase phase, const Settings& settings, int hour, int minute, int second, const LiveRate& rate,
-             const DayLength& game);
+             unsigned long long nowMs);
     void setHistory(const RateHistory& history);
     // The right end of the chart, every frame: how much of the game minute has passed (0 to 1), and the pace measured
     // and set now, 0 for none.
@@ -30,13 +30,16 @@ private:
         std::string value;
         bool operator==(const Row&) const = default;
     };
-    using Rows = std::array<Row, 7>;
+    using Rows = std::vector<Row>;
 
+    std::string measuredDay(State state, const LiveRate& live, unsigned long long nowMs);
     void measure();
     void setAxis(float top);
     void drawChart(float left, float right, float top) const;
 
     Rows rows_ = {};
+    std::string measuredDay_;
+    unsigned long long measuredDayAt_ = 0;
     float width_ = 0.0f;
     RateHistory::Values history_ = {};
     RateHistory::Values targets_ = {};

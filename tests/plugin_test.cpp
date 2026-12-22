@@ -1,5 +1,7 @@
 // Runs the real SteadyTime.asi against fake_vicehook.cpp.
+#define NOMINMAX
 #include <windows.h>
+#include <algorithm>
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
@@ -95,7 +97,22 @@ int main() {
     *flag = 1; runFor(500); CHECK(strstr(frame(), "|Time frozen\n") && strstr(frame(), "|Mission\n") && strstr(frame(), "|Set by the game\n"));
     cutscene(1); runFor(300); CHECK(strstr(frame(), "|Cutscene\n")); *flag = 0; runFor(300); CHECK(strstr(frame(), "|Cutscene\n") && strstr(frame(), "|Set by the game\n"));
     cutscene(0); menu(0, 0); *flag = 1; runFor(300); CHECK(strstr(frame(), "|Mission\n") && strstr(frame(), "|Set by the game\n")); *flag = 0; menu(0, 1);  // a mission starting doesn't hide it
-    freeze(0); runFor(1200); CHECK(!strstr(frame(), "|Time frozen\n") && std::fabs(readout() - 8) < .4);
+    // At the game's pace: only the full day, from the measured minute, once a second.
+    runFor(300); CHECK(strstr(frame(), "|Day (06:00 to 20:00)\n") && strstr(frame(), "|Night (20:00 to 06:00)\n"));
+    auto fullDay = [&] { const char* p = strstr(frame(), "|Full day\n"); p = p ? strchr(p + 1, '\n') : nullptr;
+        for (int i = 0; p && i < 6; i++) p = strchr(p + 1, '|');
+        return p ? std::string(p + 1, strchr(p, '\n')) : std::string(); };
+    *flag = 1; runFor(300); CHECK(fullDay() == "Time frozen" && !strstr(frame(), "|Day (06") && !strstr(frame(), "|Night (20"));
+    freeze(0); runFor(1500); fputs(frame(), stderr); fputs("END\n", stderr);
+    { DWORD changed = 0, shortest = 60000; int changes = 0, h = 0, m = 0; std::string last = fullDay(); double lo = 1e9, hi = 0;
+      for (int i = 0; i < 40; i++) { runFor(100); const double s = readout() * 24; lo = std::fmin(lo, s); hi = std::fmax(hi, s);
+          if (fullDay() != last) { const DWORD now = GetTickCount(); if (changes++) shortest = std::min(shortest, now - changed);
+              changed = now; last = fullDay(); } }
+      if (sscanf(last.c_str(), "%d h %d min", &h, &m) != 2) { h = 0; sscanf(last.c_str(), "%d min", &m); }
+      printf("full day at the game's pace: %s, %d changes, at least %lu ms apart, measured %.1f to %.1f min\n", last.c_str(), changes, shortest, lo, hi);
+      CHECK(changes >= 2 && shortest >= 850 && h * 60 + m >= lo - 1 && h * 60 + m <= hi + 1); }
+    *flag = 0; runFor(300); CHECK(strstr(frame(), "|Day (06") && fullDay() == "2 h 2 min");
+    runFor(1200); CHECK(!strstr(frame(), "|Time frozen\n") && std::fabs(readout() - 8) < .4);
     *scale = .9f; step(); step(); CHECK(*scale == .9f); CHECK(strstr(frame(), "|Set by another mod\n")); unload(); CHECK(*scale == .9f); FreeLibrary(m);  // another mod
 
     // An ini without the lengths in seconds: written again, keeping Debug.

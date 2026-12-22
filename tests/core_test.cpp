@@ -88,9 +88,7 @@ int main() {
     { LiveRate r; double g = 0;                              // a clock that moves in whole seconds, one a second
       for (double t = 0; t < 10000; t += 16) { r.update(t, std::floor(t / 1000) * 1000 + g); CHECK(!r.frozen()); }
       CHECK(std::fabs(r.secondsPerMinute() / 60 - 1) < .03); }
-    { Fake g; g.tod = 2; DayLength d = gameDay(g); CHECK(std::fabs(d.daySeconds - 840) < 1e-6 && std::fabs(d.nightSeconds - 600) < 1e-6);
-      d = settingsDay(st); CHECK(d.daySeconds == 3360 && d.nightSeconds == 600);
-      g.tod = 0; d = gameDay(g); CHECK(d.daySeconds == 0); }
+    { DayLength d = settingsDay(st); CHECK(d.daySeconds == 3360 && d.nightSeconds == 600); }
     CHECK(durationText(45) == "45 s" && durationText(59.7) == "1 min" && durationText(3360) == "56 min");
     CHECK(durationText(3599) == "1 h 0 min" && durationText(5760) == "1 h 36 min");
     { MinuteTimer t; unsigned long long now = 0; int m = 55;
