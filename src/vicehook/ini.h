@@ -5,7 +5,7 @@
 
 namespace steadytime {
 
-// Writes the file with the defaults when there is none, or REPLACED one from before 2.0.
+// Writes the file with the defaults when there is none, or REPLACED one without the lengths in seconds.
 Settings loadSettings(bool& replaced);
 bool saveSettings(const Settings& settings);
 

@@ -16,7 +16,7 @@
 namespace steadytime {
 namespace {
 
-constexpr char kVersion[] = "2.0.0";
+constexpr char kVersion[] = "1.0.0";
 constexpr DWORD kPollMs = 100;
 constexpr ULONGLONG kSaveDelayMs = 1000;  // after the last change in the menu
 constexpr ULONGLONG kGameDayEveryMs = 10000;  // the day at the game's own pace, worked out again

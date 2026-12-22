@@ -57,7 +57,7 @@ bool writeText(const wchar_t* key, const std::string& value) {
 Settings loadSettings(bool& replaced) {
     writeDefaults(CREATE_NEW);
     const Settings defaults;
-    // Before 2.0 the lengths were percentages: the file is written again, keeping what still means the same.
+    // A file without the lengths in seconds is written again, keeping the switches.
     std::string text;
     replaced = !readText(L"DaySecondsPerMinute", text);
     if (replaced) {

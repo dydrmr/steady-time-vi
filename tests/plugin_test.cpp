@@ -33,6 +33,7 @@ int main() {
     HMODULE m = LoadLibraryA("SteadyTime.asi"); CHECK(m);
 
     step();
+    CHECK(strstr(log(), "Steady Time: 1.0.0 started"));
     CHECK(ini().find("DaySecondsPerMinute=4") != std::string::npos && ini().find("; 06:00 to 20:00") != std::string::npos);
     // The scale follows the game's curve: 2000 ms / (tod * 4000 ms).
     for (double h : {6.0, 12.1, 12.3, 19.99, 20.0, 3.5}) {
@@ -97,7 +98,7 @@ int main() {
     freeze(0); runFor(1200); CHECK(!strstr(frame(), "|Time frozen\n") && std::fabs(readout() - 8) < .4);
     *scale = .9f; step(); step(); CHECK(*scale == .9f); CHECK(strstr(frame(), "|Set by another mod\n")); unload(); CHECK(*scale == .9f); FreeLibrary(m);  // another mod
 
-    // An ini from before 2.0: written again, keeping Debug.
+    // An ini without the lengths in seconds: written again, keeping Debug.
     FILE* f = fopen("SteadyTime.ini", "wb"); fputs("[SteadyTime]\r\nEnabled=1\r\nDayLength=300\r\nNightLength=75\r\nDebug=1\r\n", f); fclose(f);
     init(1794606036); m = LoadLibraryA("SteadyTime.asi"); step();
     CHECK(ini().find("DayLength") == std::string::npos && ini().find("DaySecondsPerMinute=4") != std::string::npos);

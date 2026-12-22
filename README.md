@@ -1,8 +1,9 @@
-# Steady Time 2.0.0
+# Steady Time 1.0.0
 
 A ViceHook plugin for GTA VI (build 1.0.2.1) that runs the game's clock at a steady pace of your choosing: how many real
 seconds one game minute lasts, by day and by night. The game's own pace speeds up and slows down through the day;
-Steady Time keeps it even. By default a game minute lasts 4 real seconds.
+Steady Time keeps it even. By default a game minute lasts 4 real seconds. During missions and cutscenes it steps aside
+and the game sets the pace.
 
 ## Install
 
@@ -32,21 +33,29 @@ From 0.1 to 3600, with a point for decimals (`2.5`). In the ini any value works;
 | 10 | 2 h 20 min | 1 h 40 min | 4 h |
 | 60 | 14 h | 10 h | 24 h (real time) |
 
-Steady Time was called SlowerDays before. When you switch, delete `SlowerDays.asi` and `SlowerDays.ini`, so that the two
-don't both set the clock. Settings in the old ini aren't carried over: set them again in the menu or in `SteadyTime.ini`.
-After editing the file while the game runs, press Insert to reload plugins.
+After editing `SteadyTime.ini` while the game runs, press Insert to reload plugins.
 
 ## Readout (Debug=1)
 
-Three sections:
+A small window in the upper right corner, in three sections.
 
-- From the game: its time, the real seconds a game minute takes now (measured over the last second, or "Time frozen"
-  while the game holds its clock, as some missions do), and whether it is in freeroam, a mission or a cutscene (also
-  one in a mission).
-- The pace: who sets it (the user, with the seconds set, the game, or another mod), and a chart of the measured seconds per game minute over
-  the last 120 game minutes, live at its right edge, with the pace set as a gray line.
-- How long the day, the night and the full 24 hours last: at your settings, or at the game's own pace while the mod
-  isn't setting it.
+Read from the game:
+
+- **In-game time**, with seconds.
+- **Measured length of 1 minute**: the real seconds a game minute takes now, measured over the last second. "Time frozen"
+  while the game holds its clock, as some missions do.
+- **Game phase**: Freeroam, Mission or Cutscene (also for a cutscene in a mission).
+
+The pace:
+
+- **Pace**: "Set by the user" with the seconds set, "Set by the game" (in a mission or cutscene, or with the mod off),
+  "Set by another mod", or "Can't be changed" when the clock can't be read or written.
+- A chart of the measured seconds per game minute over the last 120 game minutes, live at its right edge. The gray line
+  is the pace set.
+
+How long they last in real time, at your settings or, while the mod isn't setting the pace, at the game's own:
+
+- **Day**, **Night** and **Full day**.
 
 ## Good to know
 
