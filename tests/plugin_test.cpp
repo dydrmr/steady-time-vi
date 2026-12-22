@@ -1,0 +1,82 @@
+// Runs the real SlowerDays.asi against fake_vicehook.cpp.
+#include <windows.h>
+#include <cmath>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <string>
+static int fails;
+#define CHECK(x) do { if (!(x)) { printf("FAIL line %d: %s\n", __LINE__, #x); fails++; } } while (0)
+template <class T> T get(const char* n) { return (T)(void*)GetProcAddress(GetModuleHandleA("ViceHook.dll"), n); }
+static std::string ini() { char b[4096] = {}; if (FILE* f = fopen("SlowerDays.ini", "rb")) { fread(b, 1, 4095, f); fclose(f); } return b; }
+static void (*tick)(double);
+static double (*gameMs)();
+// Runs the game in real time for MS; the game minutes that passed.
+static double runFor(DWORD ms) {
+    double start = gameMs(), passed = 0;
+    for (DWORD t0 = GetTickCount(), last = t0; last - t0 < ms;) {
+        Sleep(4); DWORD t = GetTickCount(); tick(t - last); last = t;
+        double d = gameMs() - start; if (d < -43200000) d += 86400000; passed = d; }
+    return passed / 60000.0;
+}
+int main() {
+    DeleteFileA("SlowerDays.ini");
+    CHECK(LoadLibraryA("ViceHook.dll"));
+    auto init = get<void (*)(uint32_t)>("fakeInit"); tick = get<void (*)(double)>("fakeTick"); gameMs = get<double (*)()>("fakeMs");
+    auto setTime = get<void (*)(double)>("fakeSetTime"); auto log = get<const char* (*)()>("fakeLog");
+    auto menu = get<void (*)(int, int)>("fakeMenu"); auto unload = get<void (*)()>("fakeUnload");
+    auto tod = get<float (*)(float)>("fakeTod"); auto error = get<void (*)(double)>("fakeError");
+    auto options = get<const char* (*)(int)>("fakeOptions"); auto value = get<int (*)(int)>("fakeValue");
+    init(1794606036); float* scale = get<float* (*)()>("fakeScale")();
+    auto step = [&] { Sleep(130); tick(0); };  // past the mod's next check
+    HMODULE m = LoadLibraryA("SlowerDays.asi"); CHECK(m);
+
+    step();
+    CHECK(ini().find("DaySecondsPerMinute=4") != std::string::npos && ini().find("; 06:00 to 20:00") != std::string::npos);
+    // The scale follows the game's curve: 2000 ms / (tod * 4000 ms).
+    for (double h : {6.0, 12.1, 12.3, 19.99, 20.0, 3.5}) {
+        setTime(h); step(); float want = 2000.0f / (tod((float)(h / 24)) * 4000.0f);
+        CHECK(std::fabs(*scale / want - 1) < 1e-3); }
+
+    // Menu: choices of seconds; 4 s is chosen. Day 0.5 s, night 1 s.
+    CHECK(strstr(options(1), "0.5 s\n1 s\n") && strstr(options(1), "60 s (real time)") && value(1) == 5);
+    menu(1, 0); menu(2, 1); Sleep(1100); step();
+    CHECK(ini().find("DaySecondsPerMinute=0.5\r\n") != std::string::npos && ini().find("NightSecondsPerMinute=1\r\n") != std::string::npos);
+
+    // Real time: 0.5 s a game minute by day, so 12 a 6 s, all through the curve's swings (from 0.4 to 1.6).
+    setTime(9); double minutes = runFor(6000);
+    printf("6 s at 0.5 s per game minute: %.2f game minutes (12)\n", minutes); CHECK(std::fabs(minutes / 12 - 1) < 0.02);
+    // The game 10% off its own sums: the mod corrects it.
+    error(1.10); runFor(32000); minutes = runFor(6000);
+    printf("game 10%% faster than its sums, after correcting: %.2f game minutes (12)\n", minutes); CHECK(std::fabs(minutes / 12 - 1) < 0.02);
+    CHECK(strstr(log(), "correction now x0.9"));
+    error(1);
+
+    char* flag = get<char* (*)()>("fakeFlag")();
+    *flag = 1; step(); CHECK(*scale == 1); *flag = 0; step(); CHECK(*scale != 1);  // a mission
+    menu(0, 0); step(); CHECK(*scale == 1); menu(0, 1); step(); CHECK(*scale != 1);
+    unload(); CHECK(*scale == 1); CHECK(ini().find("Enabled=1") != std::string::npos);
+    fputs(log(), stdout); FreeLibrary(m);
+
+    // Reloaded, with the readout.
+    init(1794606036); WritePrivateProfileStringA("SlowerDays", "Debug", "1", ".\\SlowerDays.ini");
+    setTime(12); m = LoadLibraryA("SlowerDays.asi"); step();
+    auto frame = get<const char* (*)()>("fakeFrame");
+    CHECK(strstr(frame(), "|day, 0.5 s\n") && strstr(frame(), "|measuring...") && strstr(frame(), "|7 min\n"));  // 840 x 0.5 s
+    runFor(4000);
+    { const char* p = strstr(frame(), "|1 game minute\n"); double s = 0; if (p && (p = strchr(p, '\n'))) sscanf(p + 1, "T|%*f|%*f|%*f|%*x|%*d|%lf s", &s);
+      printf("readout: 1 game minute = %.2f s (0.5)\n", s); CHECK(std::fabs(s - .5) < .05);
+      CHECK(strstr(frame(), "8a96a4ff\n") && strstr(frame(), "ffb347ff\n")); fprintf(stderr, "%s", frame()); }
+    *scale = .9f; step(); step(); CHECK(*scale == .9f); unload(); CHECK(*scale == .9f); FreeLibrary(m);  // another mod
+
+    // An ini from before 2.0: written again, keeping Debug.
+    FILE* f = fopen("SlowerDays.ini", "wb"); fputs("[SlowerDays]\r\nEnabled=1\r\nDayLength=300\r\nNightLength=75\r\nDebug=1\r\n", f); fclose(f);
+    init(1794606036); m = LoadLibraryA("SlowerDays.asi"); step();
+    CHECK(ini().find("DayLength") == std::string::npos && ini().find("DaySecondsPerMinute=4") != std::string::npos);
+    CHECK(ini().find("Debug=1") != std::string::npos && strstr(log(), "[notify] SlowerDays: SlowerDays.ini now sets"));
+    unload(); FreeLibrary(m);
+
+    init(1234); m = LoadLibraryA("SlowerDays.asi"); tick(10); tick(10); CHECK(*scale == 1); fputs(log(), stdout); unload(); FreeLibrary(m);
+    puts(fails ? "plugin: FAILED" : "plugin: ok"); return fails != 0;
+}

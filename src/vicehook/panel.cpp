@@ -1,0 +1,161 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "panel.h"
+
+#include <algorithm>
+#include <cstdio>
+
+#include "vicehook_api.h"
+
+namespace slowerdays {
+namespace {
+
+// Heights are fractions of the screen's height, widths of its width. Colours are 0xRRGGBBAA.
+constexpr float kMarginX = 0.012f;
+constexpr float kMarginY = 0.02f;
+constexpr float kPadX = 0.005f;
+constexpr float kPadY = 0.007f;
+constexpr float kGapX = 0.010f;  // between the labels and the values
+constexpr float kTitleHeight = 0.021f;
+constexpr float kRowHeight = 0.020f;
+constexpr float kTitleSize = 0.012f;
+constexpr float kTextSize = 0.0108f;
+constexpr float kSmallSize = 0.0092f;    // the chart's axes
+constexpr float kFallbackWidth = 0.10f;  // until ViceHook can measure text
+constexpr float kChartGap = 0.008f;      // above the chart
+constexpr float kChartTitleHeight = 0.027f;
+constexpr float kPlotHeight = 0.060f;
+constexpr float kAxisHeight = 0.015f;  // the line of text under the plot
+constexpr float kAxisGap = 0.003f;     // between the numbers and the plot
+constexpr float kLineWidth = 0.0016f;
+constexpr float kChartHeight = kChartGap + kChartTitleHeight + kPlotHeight + kAxisHeight;
+constexpr uint32_t kBackground = 0x101418C0;
+constexpr uint32_t kAccent = 0xFFB347FF;
+constexpr uint32_t kLine = 0xFFFFFF30;
+constexpr uint32_t kLabel = 0xB8C0C8FF;
+constexpr uint32_t kValue = 0xFFFFFFFF;
+constexpr uint32_t kTarget = 0x8A96A4FF;  // the pace set, in the chart
+
+constexpr char kTitle[] = "SlowerDays";
+constexpr size_t kTotalRow = 5;
+
+// ViceHook's font: the middle of the capitals is 0.71 x size below the y that drawText takes.
+void textAt(const char* text, float x, float middle, float size, uint32_t colour, int align) {
+    vh.drawText(text, x, middle - 0.71f * size, size, colour, align);
+}
+
+std::string paceText(State state, const Settings& s, int hour) {
+    switch (state) {
+        case State::Waiting: return "waiting";
+        case State::OnMission: return "game's pace (mission)";
+        case State::OtherMod: return "set by another mod";
+        case State::Failed: return "can't be changed";
+        case State::AsGame: return "game's pace (off)";
+        case State::Applied: break;
+    }
+    return (isDay(hour) ? "day, " : "night, ") + secondsText(targetSeconds(s, hour)) + " s";
+}
+
+}  // namespace
+
+void DebugPanel::set(State state, const Settings& settings, int hour, int minute, double secondsPerMinute,
+                     const DayLength& game) {
+    char clock[16] = "--:--", rate[32] = "measuring...";
+    if (state != State::Waiting) snprintf(clock, sizeof clock, "%02d:%02d", hour, minute);
+    if (secondsPerMinute > 0.0 && state != State::Waiting) snprintf(rate, sizeof rate, "%.2f s", secondsPerMinute);
+    // Our lengths while the mod sets the pace, else the game's own.
+    const DayLength d = state == State::Applied ? settingsDay(settings) : game;
+    const bool known = state != State::Waiting && d.daySeconds > 0.0;
+    Rows rows = {{{"Game time", clock},
+                  {"Pace", paceText(state, settings, hour)},
+                  {"1 game minute", rate},
+                  {"Day, 06:00-20:00", known ? durationText(d.daySeconds) : "-"},
+                  {"Night, 20:00-06:00", known ? durationText(d.nightSeconds) : "-"},
+                  {"Full day, 24 h", known ? durationText(d.daySeconds + d.nightSeconds) : "-"}}};
+    if (rows == rows_ && width_ > 0.0f) return;
+    rows_ = std::move(rows);
+    measure();
+}
+
+void DebugPanel::measure() {
+    float label = 0.0f, value = 0.0f;
+    for (const Row& r : rows_) {
+        label = std::max(label, vh.getTextWidth(r.label, kTextSize));
+        value = std::max(value, vh.getTextWidth(r.value.c_str(), kTextSize));
+    }
+    width_ = label > 0.0f ? label + kGapX + value + 2 * kPadX : 0.0f;
+}
+
+void DebugPanel::draw() const {
+    const float w = width_ > 0.0f ? width_ : kFallbackWidth;
+    const float h = kPadY * 2 + kTitleHeight + kRowHeight * static_cast<float>(rows_.size()) + kChartHeight;
+    const float x = 1.0f - kMarginX - w;
+    const float left = x + kPadX, right = x + w - kPadX;
+    vh.drawRect(x, kMarginY, w, h, kBackground);
+    vh.drawRect(x, kMarginY, w, 0.002f, kAccent);
+
+    float y = kMarginY + kPadY;
+    textAt(kTitle, left, y + kTitleHeight / 2, kTitleSize, kAccent, 0);
+    y += kTitleHeight;
+    for (size_t i = 0; i < rows_.size(); i++, y += kRowHeight) {
+        const bool total = i == kTotalRow;
+        if (total) vh.drawRect(left, y, right - left, 0.001f, kLine);
+        textAt(rows_[i].label, left, y + kRowHeight / 2, kTextSize, total ? kValue : kLabel, 0);
+        textAt(rows_[i].value.c_str(), right, y + kRowHeight / 2, kTextSize, total ? kAccent : kValue, 2);
+    }
+    drawChart(left, right, y + kChartGap);
+}
+
+void DebugPanel::setHistory(const RateHistory& history) {
+    history_ = history.smoothed();
+    targets_ = history.targets();
+    const float most = std::max(*std::max_element(history_.begin(), history_.end()),
+                                *std::max_element(targets_.begin(), targets_.end()));
+    axisTop_ = most > 0.0f ? axisTop(most) : 0.0f;
+    char text[16];
+    snprintf(text, sizeof text, "%g s", axisTop_);
+    topLabel_ = text;
+    snprintf(text, sizeof text, "%g s", axisTop_ / 2);
+    middleLabel_ = text;
+    axisWidth_ = std::max(vh.getTextWidth(topLabel_.c_str(), kSmallSize), vh.getTextWidth(middleLabel_.c_str(), kSmallSize));
+}
+
+// Real seconds per game minute over the last 120 game minutes, now at the right.
+void DebugPanel::drawChart(float left, float right, float top) const {
+    textAt("Seconds per game minute", left, top + kRowHeight / 2, kTextSize, kLabel, 0);
+    // Key, at the right: the measured line, and the pace set.
+    const float keyY = top + kRowHeight / 2, keyLine = 0.008f, keyGap = 0.003f;
+    const float setX = right - vh.getTextWidth("set", kSmallSize);
+    textAt("set", right, keyY, kSmallSize, kLabel, 2);
+    vh.drawLine(setX - keyGap - keyLine, keyY, setX - keyGap, keyY, kLineWidth, kTarget);
+    const float plotTop = top + kChartTitleHeight, bottom = plotTop + kPlotHeight, middle = plotTop + kPlotHeight / 2;
+    if (axisTop_ <= 0.0f) return textAt("measuring...", (left + right) / 2, middle, kTextSize, kLabel, 1);
+
+    const float plotLeft = left + axisWidth_ + kAxisGap, width = right - plotLeft;
+    for (float y : {plotTop, middle, bottom}) vh.drawRect(plotLeft, y, width, 0.001f, kLine);
+    textAt(topLabel_.c_str(), plotLeft - kAxisGap, plotTop, kSmallSize, kLabel, 2);
+    textAt(middleLabel_.c_str(), plotLeft - kAxisGap, middle, kSmallSize, kLabel, 2);
+    textAt("0", plotLeft - kAxisGap, bottom, kSmallSize, kLabel, 2);
+    textAt("120 min ago", plotLeft, bottom + kAxisHeight / 2 + 0.002f, kSmallSize, kLabel, 0);
+    textAt("now", right, bottom + kAxisHeight / 2 + 0.002f, kSmallSize, kLabel, 2);
+
+    const float step = width / (RateHistory::kMinutes - 1);
+    const auto yOf = [&](float v) { return bottom - v / axisTop_ * kPlotHeight; };
+    for (int i = 0; i < RateHistory::kMinutes; i++) {  // the pace set, as steps under the measured line
+        if (targets_[i] <= 0.0f) continue;
+        const float x = plotLeft + step * static_cast<float>(i);
+        const float from = i > 0 && targets_[i - 1] > 0.0f ? x - step : x - step / 2;
+        if (i > 0 && targets_[i - 1] > 0.0f && targets_[i - 1] != targets_[i])
+            vh.drawLine(x - step, yOf(targets_[i - 1]), x - step, yOf(targets_[i]), kLineWidth, kTarget);
+        vh.drawLine(from, yOf(targets_[i]), x, yOf(targets_[i]), kLineWidth, kTarget);
+    }
+    for (int i = 0; i < RateHistory::kMinutes; i++) {
+        if (history_[i] <= 0.0f) continue;
+        const float x = plotLeft + step * static_cast<float>(i);
+        const bool before = i > 0 && history_[i - 1] > 0.0f;
+        const bool after = i + 1 < RateHistory::kMinutes && history_[i + 1] > 0.0f;
+        if (before) vh.drawLine(x - step, yOf(history_[i - 1]), x, yOf(history_[i]), kLineWidth, kAccent);
+        else if (!after) vh.drawLine(x - step, yOf(history_[i]), x, yOf(history_[i]), kLineWidth, kAccent);  // alone
+    }
+}
+
+}  // namespace slowerdays
