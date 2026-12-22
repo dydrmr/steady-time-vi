@@ -29,7 +29,7 @@ constexpr float kAxisGap = 0.003f;     // between the numbers and the plot
 constexpr float kLineWidth = 0.0016f;
 constexpr float kDividerHeight = 0.011f;  // the line between two sections, with its space
 constexpr float kChartHeight = kChartGap + kChartTitleHeight + kPlotHeight + kAxisHeight;
-constexpr uint32_t kBackground = 0x101418C0;
+constexpr uint32_t kBackground = 0x101418E6;  // 90%
 constexpr uint32_t kAccent = 0xFFB347FF;
 constexpr uint32_t kLine = 0xFFFFFF30;
 constexpr uint32_t kLabel = 0xB8C0C8FF;
@@ -45,7 +45,7 @@ void textAt(const char* text, float x, float middle, float size, uint32_t colour
     vh.drawText(text, x, middle - 0.71f * size, size, colour, align);
 }
 
-const char* paceText(State state) {
+std::string paceText(State state, const Settings& s, int hour) {
     switch (state) {
         case State::Waiting: return "-";
         case State::OtherMod: return "Set by another mod";
@@ -55,7 +55,7 @@ const char* paceText(State state) {
         case State::AsGame: return "Set by the game";
         case State::Applied: break;
     }
-    return "Set by the user";
+    return "Set by the user: " + secondsText(targetSeconds(s, hour)) + " s";
 }
 
 const char* phaseText(Phase phase) {
@@ -83,7 +83,7 @@ void DebugPanel::set(State state, Phase phase, const Settings& settings, int hou
     Rows rows = {{{"In-game time", clock},
                   {"Measured length of 1 minute", rate},
                   {"Game phase", state != State::Waiting ? phaseText(phase) : "-"},
-                  {"Pace", paceText(state)},
+                  {"Pace", paceText(state, settings, hour)},
                   {"Day (06:00 to 20:00)", known ? durationText(d.daySeconds) : "-"},
                   {"Night (20:00 to 06:00)", known ? durationText(d.nightSeconds) : "-"},
                   {"Full day", known ? durationText(d.daySeconds + d.nightSeconds) : "-"}}};

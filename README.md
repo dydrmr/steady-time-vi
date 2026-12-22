@@ -43,7 +43,7 @@ Three sections:
 - From the game: its time, the real seconds a game minute takes now (measured over the last second, or "Time frozen"
   while the game holds its clock, as some missions do), and whether it is in freeroam, a mission or a cutscene (also
   one in a mission).
-- The pace: who sets it (the user, the game, or another mod), and a chart of the measured seconds per game minute over
+- The pace: who sets it (the user, with the seconds set, the game, or another mod), and a chart of the measured seconds per game minute over
   the last 120 game minutes, live at its right edge, with the pace set as a gray line.
 - How long the day, the night and the full 24 hours last: at your settings, or at the game's own pace while the mod
   isn't setting it.

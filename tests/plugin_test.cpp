@@ -66,7 +66,7 @@ int main() {
     init(1794606036); WritePrivateProfileStringA("SteadyTime", "Debug", "1", ".\\SteadyTime.ini");
     setTime(12); m = LoadLibraryA("SteadyTime.asi"); step();
     auto frame = get<const char* (*)()>("fakeFrame");
-    CHECK(strstr(frame(), "|Set by the user\n") && strstr(frame(), "|Measuring...") && strstr(frame(), "|7 min\n"));  // 840 x 0.5 s
+    CHECK(strstr(frame(), "|Set by the user: 0.5 s\n") && strstr(frame(), "|Measuring...") && strstr(frame(), "|7 min\n"));  // 840 x 0.5 s
     runFor(4000);
     { const char* p = strstr(frame(), "|Measured length of 1 minute\n"); double s = 0; if (p && (p = strchr(p, '\n'))) sscanf(p + 1, "T|%*f|%*f|%*f|%*x|%*d|%lf s", &s);
       printf("readout: 1 game minute = %.2f s (0.5)\n", s); CHECK(std::fabs(s - .5) < .05);
@@ -79,6 +79,7 @@ int main() {
         if (p && (p = strchr(p, '\n'))) sscanf(p + 1, "T|%*f|%*f|%*f|%*x|%*d|%lf s", &s);
         return s; };
     menu(1, 8); runFor(1500); printf("readout 1.5 s after setting 8 s: %.2f s\n", readout()); CHECK(std::fabs(readout() - 8) < .4);
+    CHECK(strstr(frame(), "|Set by the user: 8 s\n") && strstr(frame(), "|101418e6\n"));
     // The chart too, at its right edge, and it moves within a minute.
     auto chartEnd = [&](float* fromX) { const char* last = nullptr; for (const char* p = frame(); (p = strstr(p, "L|")); p++) last = p;
         float x = 0, y = 0, x2 = 0, y2 = 0; if (last) sscanf(last, "L|%f|%f|%f|%f", &x, &y, &x2, &y2); if (fromX) *fromX = x; return y2; };
