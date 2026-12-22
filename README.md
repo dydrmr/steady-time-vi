@@ -38,10 +38,15 @@ After editing the file while the game runs, press Insert to reload plugins.
 
 ## Readout (Debug=1)
 
-The game time, the pace set, the real seconds a game minute takes now (measured over the last second, or "Time frozen"
-while the game holds its clock, as some missions do), how long the day, the night and the
-full 24 hours last, and a chart of the measured seconds per game minute over the last 120 game minutes, with the pace
-set as a gray line. During a mission or a cutscene, or with the mod off, the lengths are the game's own.
+Three sections:
+
+- From the game: its time, the real seconds a game minute takes now (measured over the last second, or "Time frozen"
+  while the game holds its clock, as some missions do), and whether it is in freeroam, a mission or a cutscene (also
+  one in a mission).
+- The pace: who sets it (the user, the game, or another mod), and a chart of the measured seconds per game minute over
+  the last 120 game minutes, with the pace set as a gray line.
+- How long the day, the night and the full 24 hours last: at your settings, or at the game's own pace while the mod
+  isn't setting it.
 
 ## Good to know
 

@@ -66,25 +66,28 @@ int main() {
     init(1794606036); WritePrivateProfileStringA("SteadyTime", "Debug", "1", ".\\SteadyTime.ini");
     setTime(12); m = LoadLibraryA("SteadyTime.asi"); step();
     auto frame = get<const char* (*)()>("fakeFrame");
-    CHECK(strstr(frame(), "|day, 0.5 s\n") && strstr(frame(), "|measuring...") && strstr(frame(), "|7 min\n"));  // 840 x 0.5 s
+    CHECK(strstr(frame(), "|Set by the user\n") && strstr(frame(), "|Measuring...") && strstr(frame(), "|7 min\n"));  // 840 x 0.5 s
     runFor(4000);
-    { const char* p = strstr(frame(), "|1 game minute\n"); double s = 0; if (p && (p = strchr(p, '\n'))) sscanf(p + 1, "T|%*f|%*f|%*f|%*x|%*d|%lf s", &s);
+    { const char* p = strstr(frame(), "|Measured length of 1 minute\n"); double s = 0; if (p && (p = strchr(p, '\n'))) sscanf(p + 1, "T|%*f|%*f|%*f|%*x|%*d|%lf s", &s);
       printf("readout: 1 game minute = %.2f s (0.5)\n", s); CHECK(std::fabs(s - .5) < .05);
       CHECK(strstr(frame(), "8a96a4ff\n") && strstr(frame(), "ffb347ff\n")); fprintf(stderr, "%s", frame()); }
-    { int h, m, s; const char* p = strstr(frame(), "|Game time\n"); double at = gameMs() / 1000;  // the frame is a tick older
+    { int h, m, s; const char* p = strstr(frame(), "|In-game time\n"); double at = gameMs() / 1000;  // the frame is a tick older
       CHECK(p && (p = strchr(p, '\n')) && sscanf(p + 1, "T|%*f|%*f|%*f|%*x|%*d|%d:%d:%d", &h, &m, &s) == 3 &&
             std::fabs(h * 3600 + m * 60 + s - at) < 30); }
     // Slower: seen long before the 8 s minute is over. Then the game holds the clock.
-    auto readout = [&] { const char* p = strstr(frame(), "|1 game minute\n"); double s = -1;
+    auto readout = [&] { const char* p = strstr(frame(), "|Measured length of 1 minute\n"); double s = -1;
         if (p && (p = strchr(p, '\n'))) sscanf(p + 1, "T|%*f|%*f|%*f|%*x|%*d|%lf s", &s);
         return s; };
     menu(1, 8); runFor(1500); printf("readout 1.5 s after setting 8 s: %.2f s\n", readout()); CHECK(std::fabs(readout() - 8) < .4);
     auto freeze = get<void (*)(int)>("fakeFreeze");
     freeze(1); runFor(1000); CHECK(!strstr(frame(), "|Time frozen\n") && std::fabs(readout() - 8) < .4);
     runFor(1000); CHECK(strstr(frame(), "|Time frozen\n"));
-    *flag = 1; runFor(500); CHECK(strstr(frame(), "|Time frozen\n")); *flag = 0;  // a mission starting doesn't hide it
+    CHECK(strstr(frame(), "|Freeroam\n"));
+    *flag = 1; runFor(500); CHECK(strstr(frame(), "|Time frozen\n") && strstr(frame(), "|Mission\n") && strstr(frame(), "|Set by the game\n"));
+    cutscene(1); runFor(300); CHECK(strstr(frame(), "|Cutscene\n")); *flag = 0; runFor(300); CHECK(strstr(frame(), "|Cutscene\n") && strstr(frame(), "|Set by the game\n"));
+    cutscene(0); menu(0, 0); *flag = 1; runFor(300); CHECK(strstr(frame(), "|Mission\n") && strstr(frame(), "|Set by the game\n")); *flag = 0; menu(0, 1);  // a mission starting doesn't hide it
     freeze(0); runFor(1200); CHECK(!strstr(frame(), "|Time frozen\n") && std::fabs(readout() - 8) < .4);
-    *scale = .9f; step(); step(); CHECK(*scale == .9f); unload(); CHECK(*scale == .9f); FreeLibrary(m);  // another mod
+    *scale = .9f; step(); step(); CHECK(*scale == .9f); CHECK(strstr(frame(), "|Set by another mod\n")); unload(); CHECK(*scale == .9f); FreeLibrary(m);  // another mod
 
     // An ini from before 2.0: written again, keeping Debug.
     FILE* f = fopen("SteadyTime.ini", "wb"); fputs("[SteadyTime]\r\nEnabled=1\r\nDayLength=300\r\nNightLength=75\r\nDebug=1\r\n", f); fclose(f);

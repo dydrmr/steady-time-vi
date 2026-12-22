@@ -9,11 +9,13 @@
 
 namespace steadytime {
 
+enum class Phase { Freeroam, Mission, Cutscene };
+
 class DebugPanel {
 public:
     // New contents; cheap when nothing changed.
-    // GAME: how long the day lasts at the game's own pace.
-    void set(State state, const Settings& settings, int hour, int minute, int second, const LiveRate& rate,
+    // PHASE: what the game is doing, also when the mod is off. GAME: how long the day lasts at the game's own pace.
+    void set(State state, Phase phase, const Settings& settings, int hour, int minute, int second, const LiveRate& rate,
              const DayLength& game);
     void setHistory(const RateHistory& history);
     // Every frame.
@@ -25,7 +27,7 @@ private:
         std::string value;
         bool operator==(const Row&) const = default;
     };
-    using Rows = std::array<Row, 6>;
+    using Rows = std::array<Row, 7>;
 
     void measure();
     void drawChart(float left, float right, float top) const;

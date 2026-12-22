@@ -197,7 +197,10 @@ void run() {
                     gameLength = gameDay(g_clock);
                     gameLengthAt = now + kGameDayEveryMs;
                 }
-                panel.set(state, g_settings, hour, g_clock.minute(), g_clock.second(), live, gameLength);
+                const Phase phase = g_clock.inCutscene()  ? Phase::Cutscene
+                                    : g_clock.onMission() ? Phase::Mission
+                                                          : Phase::Freeroam;
+                panel.set(state, phase, g_settings, hour, g_clock.minute(), g_clock.second(), live, gameLength);
             }
             panel.draw();
         }

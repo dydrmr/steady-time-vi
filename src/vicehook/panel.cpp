@@ -27,6 +27,7 @@ constexpr float kPlotHeight = 0.060f;
 constexpr float kAxisHeight = 0.015f;  // the line of text under the plot
 constexpr float kAxisGap = 0.003f;     // between the numbers and the plot
 constexpr float kLineWidth = 0.0016f;
+constexpr float kDividerHeight = 0.011f;  // the line between two sections, with its space
 constexpr float kChartHeight = kChartGap + kChartTitleHeight + kPlotHeight + kAxisHeight;
 constexpr uint32_t kBackground = 0x101418C0;
 constexpr uint32_t kAccent = 0xFFB347FF;
@@ -36,31 +37,41 @@ constexpr uint32_t kValue = 0xFFFFFFFF;
 constexpr uint32_t kTarget = 0x8A96A4FF;  // the pace set, in the chart
 
 constexpr char kTitle[] = "Steady Time";
-constexpr size_t kTotalRow = 5;
+// The rows: data read from the game, then the pace with the chart under it, then the lengths.
+constexpr size_t kPaceRow = 3, kLengthRow = 4, kTotalRow = 6;
 
 // ViceHook's font: the middle of the capitals is 0.71 x size below the y that drawText takes.
 void textAt(const char* text, float x, float middle, float size, uint32_t colour, int align) {
     vh.drawText(text, x, middle - 0.71f * size, size, colour, align);
 }
 
-std::string paceText(State state, const Settings& s, int hour) {
+const char* paceText(State state) {
     switch (state) {
-        case State::Waiting: return "waiting";
-        case State::OnMission: return "game's pace (mission)";
-        case State::InCutscene: return "game's pace (cutscene)";
-        case State::OtherMod: return "set by another mod";
-        case State::Failed: return "can't be changed";
-        case State::AsGame: return "game's pace (off)";
+        case State::Waiting: return "-";
+        case State::OtherMod: return "Set by another mod";
+        case State::Failed: return "Can't be changed";
+        case State::OnMission:
+        case State::InCutscene:
+        case State::AsGame: return "Set by the game";
         case State::Applied: break;
     }
-    return (isDay(hour) ? "day, " : "night, ") + secondsText(targetSeconds(s, hour)) + " s";
+    return "Set by the user";
+}
+
+const char* phaseText(Phase phase) {
+    switch (phase) {
+        case Phase::Mission: return "Mission";
+        case Phase::Cutscene: return "Cutscene";
+        case Phase::Freeroam: break;
+    }
+    return "Freeroam";
 }
 
 }  // namespace
 
-void DebugPanel::set(State state, const Settings& settings, int hour, int minute, int second, const LiveRate& live,
-                     const DayLength& game) {
-    char clock[16] = "--:--:--", rate[32] = "measuring...";
+void DebugPanel::set(State state, Phase phase, const Settings& settings, int hour, int minute, int second,
+                     const LiveRate& live, const DayLength& game) {
+    char clock[16] = "--:--:--", rate[32] = "Measuring...";
     if (state != State::Waiting) snprintf(clock, sizeof clock, "%02d:%02d:%02d", hour, minute, second);
     if (state != State::Waiting) {
         if (live.frozen()) snprintf(rate, sizeof rate, "Time frozen");
@@ -69,12 +80,13 @@ void DebugPanel::set(State state, const Settings& settings, int hour, int minute
     // Our lengths while the mod sets the pace, else the game's own.
     const DayLength d = state == State::Applied ? settingsDay(settings) : game;
     const bool known = state != State::Waiting && d.daySeconds > 0.0;
-    Rows rows = {{{"Game time", clock},
-                  {"Pace", paceText(state, settings, hour)},
-                  {"1 game minute", rate},
-                  {"Day, 06:00-20:00", known ? durationText(d.daySeconds) : "-"},
-                  {"Night, 20:00-06:00", known ? durationText(d.nightSeconds) : "-"},
-                  {"Full day, 24 h", known ? durationText(d.daySeconds + d.nightSeconds) : "-"}}};
+    Rows rows = {{{"In-game time", clock},
+                  {"Measured length of 1 minute", rate},
+                  {"Game phase", state != State::Waiting ? phaseText(phase) : "-"},
+                  {"Pace", paceText(state)},
+                  {"Day (06:00 to 20:00)", known ? durationText(d.daySeconds) : "-"},
+                  {"Night (20:00 to 06:00)", known ? durationText(d.nightSeconds) : "-"},
+                  {"Full day", known ? durationText(d.daySeconds + d.nightSeconds) : "-"}}};
     if (rows == rows_ && width_ > 0.0f) return;
     rows_ = std::move(rows);
     measure();
@@ -91,7 +103,8 @@ void DebugPanel::measure() {
 
 void DebugPanel::draw() const {
     const float w = width_ > 0.0f ? width_ : kFallbackWidth;
-    const float h = kPadY * 2 + kTitleHeight + kRowHeight * static_cast<float>(rows_.size()) + kChartHeight;
+    const float h = kPadY * 2 + kTitleHeight + kRowHeight * static_cast<float>(rows_.size()) + kChartHeight +
+                    kDividerHeight * 2;
     const float x = 1.0f - kMarginX - w;
     const float left = x + kPadX, right = x + w - kPadX;
     vh.drawRect(x, kMarginY, w, h, kBackground);
@@ -101,12 +114,18 @@ void DebugPanel::draw() const {
     textAt(kTitle, left, y + kTitleHeight / 2, kTitleSize, kAccent, 0);
     y += kTitleHeight;
     for (size_t i = 0; i < rows_.size(); i++, y += kRowHeight) {
+        if (i == kLengthRow) {
+            drawChart(left, right, y + kChartGap);
+            y += kChartHeight;
+        }
+        if (i == kPaceRow || i == kLengthRow) {
+            vh.drawRect(left, y + kDividerHeight / 2, right - left, 0.001f, kLine);
+            y += kDividerHeight;
+        }
         const bool total = i == kTotalRow;
-        if (total) vh.drawRect(left, y, right - left, 0.001f, kLine);
         textAt(rows_[i].label, left, y + kRowHeight / 2, kTextSize, total ? kValue : kLabel, 0);
         textAt(rows_[i].value.c_str(), right, y + kRowHeight / 2, kTextSize, total ? kAccent : kValue, 2);
     }
-    drawChart(left, right, y + kChartGap);
 }
 
 void DebugPanel::setHistory(const RateHistory& history) {
@@ -132,7 +151,7 @@ void DebugPanel::drawChart(float left, float right, float top) const {
     textAt("set", right, keyY, kSmallSize, kLabel, 2);
     vh.drawLine(setX - keyGap - keyLine, keyY, setX - keyGap, keyY, kLineWidth, kTarget);
     const float plotTop = top + kChartTitleHeight, bottom = plotTop + kPlotHeight, middle = plotTop + kPlotHeight / 2;
-    if (axisTop_ <= 0.0f) return textAt("measuring...", (left + right) / 2, middle, kTextSize, kLabel, 1);
+    if (axisTop_ <= 0.0f) return textAt("Measuring...", (left + right) / 2, middle, kTextSize, kLabel, 1);
 
     const float plotLeft = left + axisWidth_ + kAxisGap, width = right - plotLeft;
     for (float y : {plotTop, middle, bottom}) vh.drawRect(plotLeft, y, width, 0.001f, kLine);
