@@ -4,7 +4,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace slowerdays {
+namespace steadytime {
 
 void RateHistory::push(float seconds, float target) {
     std::copy(values_.begin() + 1, values_.end(), values_.begin());
@@ -57,4 +57,4 @@ float axisTop(float value) {
     return 10.0f * unit * (value * 1.05f <= 10.0f * unit ? 1.0f : 2.0f);
 }
 
-}  // namespace slowerdays
+}  // namespace steadytime

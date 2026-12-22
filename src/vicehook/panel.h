@@ -7,7 +7,7 @@
 #include "../core/clock_rate.h"
 #include "../core/rate_history.h"
 
-namespace slowerdays {
+namespace steadytime {
 
 class DebugPanel {
 public:
@@ -38,4 +38,4 @@ private:
     float axisWidth_ = 0.0f;  // of the two labels
 };
 
-}  // namespace slowerdays
+}  // namespace steadytime

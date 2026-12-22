@@ -1,4 +1,4 @@
-// SlowerDays, a ViceHook plugin for GTA VI: the game's clock at a steady pace of your choosing.
+// Steady Time, a ViceHook plugin for GTA VI: the game's clock at a steady pace of your choosing.
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include <algorithm>
 #include <cmath>
@@ -13,7 +13,7 @@
 #include "panel.h"
 #include "vicehook_api.h"
 
-namespace slowerdays {
+namespace steadytime {
 namespace {
 
 constexpr char kVersion[] = "2.0.0";
@@ -31,14 +31,14 @@ ViceHookClock g_clock;
 ClockRate g_rate;
 ULONGLONG g_saveAt = 0;  // 0: nothing to save
 
-void log(const std::string& text) { vh.logLine(("SlowerDays: " + text).c_str()); }
+void log(const std::string& text) { vh.logLine(("Steady Time: " + text).c_str()); }
 
 void problem(const std::string& text) {
     log(text);
-    vh.showNotification(("SlowerDays: " + text).c_str());
+    vh.showNotification(("Steady Time: " + text).c_str());
 }
 
-// ---- Menu page (ViceMenu > Plugins > SlowerDays) ----
+// ---- Menu page (ViceMenu > Plugins > Steady Time) ----
 
 struct SecondsChoice {
     float* setting;
@@ -80,7 +80,7 @@ void addSecondsItem(int page, const char* label, SecondsChoice& choice) {
 }
 
 void addMenuPage() {
-    const int page = vh.menuPageAdd(g_module, "SlowerDays");
+    const int page = vh.menuPageAdd(g_module, "Steady Time");
     if (!page) return;
     VhMenuItem item = {};
     item.size = sizeof item;
@@ -97,7 +97,7 @@ void addMenuPage() {
 void saveIfDue(bool now) {
     if (!g_saveAt || (!now && GetTickCount64() < g_saveAt)) return;
     g_saveAt = 0;
-    if (!saveSettings(g_settings)) log("couldn't save SlowerDays.ini");
+    if (!saveSettings(g_settings)) log("couldn't save SteadyTime.ini");
 }
 
 // ---- Script ----
@@ -128,7 +128,7 @@ void run() {
 
     bool replaced = false;
     g_settings = loadSettings(replaced);
-    if (replaced) problem("SlowerDays.ini now sets seconds per game minute: it was written again with 4 s");
+    if (replaced) problem("SteadyTime.ini now sets seconds per game minute: it was written again with 4 s");
     vh.unloadHandlerRegister(g_module, onUnload);
     addMenuPage();
 
@@ -198,10 +198,10 @@ void scriptMain() {
 }
 
 }  // namespace
-}  // namespace slowerdays
+}  // namespace steadytime
 
 BOOL APIENTRY DllMain(HMODULE module, DWORD reason, LPVOID reserved) {
-    using namespace slowerdays;
+    using namespace steadytime;
     if (reason == DLL_PROCESS_ATTACH) {
         if (!vh.load()) return FALSE;
         g_module = module;

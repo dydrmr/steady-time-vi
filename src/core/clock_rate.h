@@ -1,11 +1,11 @@
-// SlowerDays: keeps the game's clock at a pace of its own. Knows nothing about GTA VI or ViceHook.
+// Steady Time: keeps the game's clock at a pace of its own. Knows nothing about GTA VI or ViceHook.
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
 // Based on the day and night length option of Dynamic Weather & Seasons by lagman (kGierek).
 #pragma once
 #include <string>
 
-namespace slowerdays {
+namespace steadytime {
 
 constexpr int kDayStartHour = 6;     // day: 06:00 to 20:00
 constexpr int kNightStartHour = 20;  // night: 20:00 to 06:00
@@ -124,4 +124,4 @@ DayLength gameDay(GameClock& game);
 // "45 s", "56 min", "1 h 36 min"
 std::string durationText(double seconds);
 
-}  // namespace slowerdays
+}  // namespace steadytime

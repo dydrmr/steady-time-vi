@@ -1,19 +1,19 @@
-# SlowerDays 2.0.0
+# Steady Time 2.0.0
 
 A ViceHook plugin for GTA VI (build 1.0.2.1) that runs the game's clock at a steady pace of your choosing: how many real
 seconds one game minute lasts, by day and by night. The game's own pace speeds up and slows down through the day;
-SlowerDays keeps it even. By default a game minute lasts 4 real seconds.
+Steady Time keeps it even. By default a game minute lasts 4 real seconds.
 
 ## Install
 
 1. You need ViceHook 0.12.0 or newer.
-2. Copy `SlowerDays.asi` and `SlowerDays.ini` into your mods folder, beside `ViceHook.dll`.
+2. Copy `SteadyTime.asi` and `SteadyTime.ini` into your mods folder, beside `ViceHook.dll`.
 
 To remove it, delete both files. Nothing is written to your saves.
 
 ## Settings
 
-In game: ViceMenu > Plugins > SlowerDays. Changes work at once and are kept in `SlowerDays.ini`.
+In game: ViceMenu > Plugins > Steady Time. Changes work at once and are kept in `SteadyTime.ini`.
 
 | Setting | Default | |
 |---|---|---|
@@ -32,8 +32,9 @@ From 0.1 to 3600, with a point for decimals (`2.5`). In the ini any value works;
 | 10 | 2 h 20 min | 1 h 40 min | 4 h |
 | 60 | 14 h | 10 h | 24 h (real time) |
 
-An ini from SlowerDays 1.x (DayLength, NightLength in percent) is written again with the defaults; Enabled and Debug
-are kept. After editing the file while the game runs, press Insert to reload plugins.
+Steady Time was called SlowerDays before. When you switch, delete `SlowerDays.asi` and `SlowerDays.ini`, so that the two
+don't both set the clock. Settings in the old ini aren't carried over: set them again in the menu or in `SteadyTime.ini`.
+After editing the file while the game runs, press Insert to reload plugins.
 
 ## Readout (Debug=1)
 
@@ -47,10 +48,10 @@ set as a gray line. During a mission or with the mod off, the lengths are the ga
 - During a mission the clock runs at the game's own pace until the mission ends.
 - Anything that goes by the game's clock follows it: opening hours, waiting for a time of day, weather.
 - With Dynamic Weather & Seasons, leave its own day and night length at 100%. Both mods set the same value. When
-  SlowerDays finds another mod's value there, it says so and leaves it alone.
+  Steady Time finds another mod's value there, it says so and leaves it alone.
 - On another game version it does nothing and says so.
-- `ViceHook.log` has lines starting with `SlowerDays:`. If the game's clock doesn't run exactly as its own sums say,
-  SlowerDays measures the difference and corrects it: lines `correction now x...`.
+- `ViceHook.log` has lines starting with `Steady Time:`. If the game's clock doesn't run exactly as its own sums say,
+  Steady Time measures the difference and corrects it: lines `correction now x...`.
 
 ## Source
 

@@ -3,7 +3,7 @@
 #pragma once
 #include <array>
 
-namespace slowerdays {
+namespace steadytime {
 
 class RateHistory {
 public:
@@ -32,4 +32,4 @@ private:
 // The round top of an axis from 0 that has room for VALUE.
 float axisTop(float value);
 
-}  // namespace slowerdays
+}  // namespace steadytime

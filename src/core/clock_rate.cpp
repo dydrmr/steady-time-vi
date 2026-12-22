@@ -5,7 +5,7 @@
 #include <cmath>
 #include <cstdio>
 
-namespace slowerdays {
+namespace steadytime {
 
 float cleanSeconds(float seconds) {
     if (!(seconds > 0.0f)) return kDefaultSeconds;  // NaN too
@@ -180,4 +180,4 @@ std::string durationText(double seconds) {
     return std::to_string(minutes / 60) + " h " + std::to_string(minutes % 60) + " min";
 }
 
-}  // namespace slowerdays
+}  // namespace steadytime

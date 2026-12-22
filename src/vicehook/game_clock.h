@@ -5,7 +5,7 @@
 
 #include "../core/clock_rate.h"
 
-namespace slowerdays {
+namespace steadytime {
 
 class ViceHookClock final : public GameClock {
 public:
@@ -37,4 +37,4 @@ private:
     float(__stdcall* todScale_)(float) = nullptr;
 };
 
-}  // namespace slowerdays
+}  // namespace steadytime

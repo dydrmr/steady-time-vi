@@ -1,4 +1,4 @@
-// Runs the real SlowerDays.asi against fake_vicehook.cpp.
+// Runs the real SteadyTime.asi against fake_vicehook.cpp.
 #include <windows.h>
 #include <cmath>
 #include <cstdint>
@@ -9,7 +9,7 @@
 static int fails;
 #define CHECK(x) do { if (!(x)) { printf("FAIL line %d: %s\n", __LINE__, #x); fails++; } } while (0)
 template <class T> T get(const char* n) { return (T)(void*)GetProcAddress(GetModuleHandleA("ViceHook.dll"), n); }
-static std::string ini() { char b[4096] = {}; if (FILE* f = fopen("SlowerDays.ini", "rb")) { fread(b, 1, 4095, f); fclose(f); } return b; }
+static std::string ini() { char b[4096] = {}; if (FILE* f = fopen("SteadyTime.ini", "rb")) { fread(b, 1, 4095, f); fclose(f); } return b; }
 static void (*tick)(double);
 static double (*gameMs)();
 // Runs the game in real time for MS; the game minutes that passed.
@@ -21,7 +21,7 @@ static double runFor(DWORD ms) {
     return passed / 60000.0;
 }
 int main() {
-    DeleteFileA("SlowerDays.ini");
+    DeleteFileA("SteadyTime.ini");
     CHECK(LoadLibraryA("ViceHook.dll"));
     auto init = get<void (*)(uint32_t)>("fakeInit"); tick = get<void (*)(double)>("fakeTick"); gameMs = get<double (*)()>("fakeMs");
     auto setTime = get<void (*)(double)>("fakeSetTime"); auto log = get<const char* (*)()>("fakeLog");
@@ -30,7 +30,7 @@ int main() {
     auto options = get<const char* (*)(int)>("fakeOptions"); auto value = get<int (*)(int)>("fakeValue");
     init(1794606036); float* scale = get<float* (*)()>("fakeScale")();
     auto step = [&] { Sleep(130); tick(0); };  // past the mod's next check
-    HMODULE m = LoadLibraryA("SlowerDays.asi"); CHECK(m);
+    HMODULE m = LoadLibraryA("SteadyTime.asi"); CHECK(m);
 
     step();
     CHECK(ini().find("DaySecondsPerMinute=4") != std::string::npos && ini().find("; 06:00 to 20:00") != std::string::npos);
@@ -60,8 +60,8 @@ int main() {
     fputs(log(), stdout); FreeLibrary(m);
 
     // Reloaded, with the readout.
-    init(1794606036); WritePrivateProfileStringA("SlowerDays", "Debug", "1", ".\\SlowerDays.ini");
-    setTime(12); m = LoadLibraryA("SlowerDays.asi"); step();
+    init(1794606036); WritePrivateProfileStringA("SteadyTime", "Debug", "1", ".\\SteadyTime.ini");
+    setTime(12); m = LoadLibraryA("SteadyTime.asi"); step();
     auto frame = get<const char* (*)()>("fakeFrame");
     CHECK(strstr(frame(), "|day, 0.5 s\n") && strstr(frame(), "|measuring...") && strstr(frame(), "|7 min\n"));  // 840 x 0.5 s
     runFor(4000);
@@ -71,12 +71,12 @@ int main() {
     *scale = .9f; step(); step(); CHECK(*scale == .9f); unload(); CHECK(*scale == .9f); FreeLibrary(m);  // another mod
 
     // An ini from before 2.0: written again, keeping Debug.
-    FILE* f = fopen("SlowerDays.ini", "wb"); fputs("[SlowerDays]\r\nEnabled=1\r\nDayLength=300\r\nNightLength=75\r\nDebug=1\r\n", f); fclose(f);
-    init(1794606036); m = LoadLibraryA("SlowerDays.asi"); step();
+    FILE* f = fopen("SteadyTime.ini", "wb"); fputs("[SteadyTime]\r\nEnabled=1\r\nDayLength=300\r\nNightLength=75\r\nDebug=1\r\n", f); fclose(f);
+    init(1794606036); m = LoadLibraryA("SteadyTime.asi"); step();
     CHECK(ini().find("DayLength") == std::string::npos && ini().find("DaySecondsPerMinute=4") != std::string::npos);
-    CHECK(ini().find("Debug=1") != std::string::npos && strstr(log(), "[notify] SlowerDays: SlowerDays.ini now sets"));
+    CHECK(ini().find("Debug=1") != std::string::npos && strstr(log(), "[notify] Steady Time: SteadyTime.ini now sets"));
     unload(); FreeLibrary(m);
 
-    init(1234); m = LoadLibraryA("SlowerDays.asi"); tick(10); tick(10); CHECK(*scale == 1); fputs(log(), stdout); unload(); FreeLibrary(m);
+    init(1234); m = LoadLibraryA("SteadyTime.asi"); tick(10); tick(10); CHECK(*scale == 1); fputs(log(), stdout); unload(); FreeLibrary(m);
     puts(fails ? "plugin: FAILED" : "plugin: ok"); return fails != 0;
 }

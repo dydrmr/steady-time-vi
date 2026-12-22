@@ -6,17 +6,17 @@
 #include "default_ini.h"
 #include "vicehook_api.h"
 
-namespace slowerdays {
+namespace steadytime {
 namespace {
 
-constexpr wchar_t kSection[] = L"SlowerDays";
+constexpr wchar_t kSection[] = L"SteadyTime";
 
 const std::wstring& iniPath() {
     static const std::wstring path = [] {
         wchar_t dll[2048] = {};
         const DWORD n = GetModuleFileNameW(vh.module, dll, 2048);
         std::wstring p(dll, n);
-        return p.substr(0, p.find_last_of(L"\\/") + 1) + L"SlowerDays.ini";
+        return p.substr(0, p.find_last_of(L"\\/") + 1) + L"SteadyTime.ini";
     }();
     return path;
 }
@@ -81,4 +81,4 @@ bool saveSettings(const Settings& s) {
     return enabled && day && night;
 }
 
-}  // namespace slowerdays
+}  // namespace steadytime

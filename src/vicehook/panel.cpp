@@ -6,7 +6,7 @@
 
 #include "vicehook_api.h"
 
-namespace slowerdays {
+namespace steadytime {
 namespace {
 
 // Heights are fractions of the screen's height, widths of its width. Colours are 0xRRGGBBAA.
@@ -35,7 +35,7 @@ constexpr uint32_t kLabel = 0xB8C0C8FF;
 constexpr uint32_t kValue = 0xFFFFFFFF;
 constexpr uint32_t kTarget = 0x8A96A4FF;  // the pace set, in the chart
 
-constexpr char kTitle[] = "SlowerDays";
+constexpr char kTitle[] = "Steady Time";
 constexpr size_t kTotalRow = 5;
 
 // ViceHook's font: the middle of the capitals is 0.71 x size below the y that drawText takes.
@@ -158,4 +158,4 @@ void DebugPanel::drawChart(float left, float right, float top) const {
     }
 }
 
-}  // namespace slowerdays
+}  // namespace steadytime

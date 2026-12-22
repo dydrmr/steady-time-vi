@@ -2,7 +2,7 @@
 #include <cstdio>
 #include "../src/core/clock_rate.h"
 #include "../src/core/rate_history.h"
-using namespace slowerdays;
+using namespace steadytime;
 static int fails;
 #define CHECK(x) do { if (!(x)) { printf("FAIL line %d: %s\n", __LINE__, #x); fails++; } } while (0)
 struct Fake : GameClock {

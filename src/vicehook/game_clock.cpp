@@ -3,7 +3,7 @@
 
 #include "vicehook_api.h"
 
-namespace slowerdays {
+namespace steadytime {
 namespace {
 
 constexpr uint32_t kSupportedBuild = 1794606036;  // the game's PE timestamp: Xbox Series 1.0.2.1
@@ -74,4 +74,4 @@ bool ViceHookClock::writeScale(float value) {
     return true;
 }
 
-}  // namespace slowerdays
+}  // namespace steadytime

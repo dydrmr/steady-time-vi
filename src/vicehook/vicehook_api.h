@@ -3,22 +3,22 @@
 #pragma once
 #include "main.h"  // ViceHook's SDK (MIT)
 
-namespace slowerdays {
+namespace steadytime {
 
-#define SLOWERDAYS_EXPORTS(X) \
+#define STEADYTIME_EXPORTS(X) \
     X(scriptRegister) X(scriptUnregister) X(scriptWait) \
     \
     X(drawRect) X(drawText) X(showNotification) X(logLine) \
     X(getGameVersion) X(getGameBase)
 
 // Missing before ViceHook 0.12.0.
-#define SLOWERDAYS_NEWER_EXPORTS(X) \
+#define STEADYTIME_NEWER_EXPORTS(X) \
     X(unloadHandlerRegister) X(getTextWidth) X(drawLine) X(memRead) X(memWrite) X(menuPageAdd) X(menuItemAdd)
 
 struct ViceHookApi {
 #define X(name) decltype(&::name) name = nullptr;
-    SLOWERDAYS_EXPORTS(X)
-    SLOWERDAYS_NEWER_EXPORTS(X)
+    STEADYTIME_EXPORTS(X)
+    STEADYTIME_NEWER_EXPORTS(X)
 #undef X
     HMODULE module = nullptr;
 
@@ -28,4 +28,4 @@ struct ViceHookApi {
 
 extern ViceHookApi vh;
 
-}  // namespace slowerdays
+}  // namespace steadytime
