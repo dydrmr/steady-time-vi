@@ -40,12 +40,12 @@ After editing the file while the game runs, press Insert to reload plugins.
 
 The game time, the pace set, the real seconds a game minute takes now (measured), how long the day, the night and the
 full 24 hours last, and a chart of the measured seconds per game minute over the last 120 game minutes, with the pace
-set as a gray line. During a mission or with the mod off, the lengths are the game's own.
+set as a gray line. During a mission or a cutscene, or with the mod off, the lengths are the game's own.
 
 ## Good to know
 
 - Only the clock changes. The game itself, traffic and people run at normal speed.
-- During a mission the clock runs at the game's own pace until the mission ends.
+- During a mission or a cutscene the mod is not active: the clock runs at the game's own pace until it ends.
 - Anything that goes by the game's clock follows it: opening hours, waiting for a time of day, weather.
 - With Dynamic Weather & Seasons, leave its own day and night length at 100%. Both mods set the same value. When
   Steady Time finds another mod's value there, it says so and leaves it alone.

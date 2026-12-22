@@ -17,6 +17,8 @@ public:
     double dayFraction() override;
     double msOfDay();
     bool onMission() override;
+    bool inCutscene() override;  // calls a native: from the script only
+    bool knowsCutscenes() const { return cutsceneNative_; }
     int msPerGameMinute() override;
     float todScale(float dayFraction) override;
     bool readScale(float& out) override;
@@ -33,6 +35,7 @@ private:
     volatile float* scale_ = nullptr;
     const volatile unsigned char* onMission_ = nullptr;
     const volatile DateTime* clock_ = nullptr;
+    bool cutsceneNative_ = false;
     int(__stdcall* msPerGameMinute_)() = nullptr;
     float(__stdcall* todScale_)(float) = nullptr;
 };

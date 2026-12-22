@@ -55,6 +55,9 @@ int main() {
 
     char* flag = get<char* (*)()>("fakeFlag")();
     *flag = 1; step(); CHECK(*scale == 1); *flag = 0; step(); CHECK(*scale != 1);  // a mission
+    auto cutscene = get<void (*)(int)>("fakeCutscene");
+    cutscene(1); step(); CHECK(*scale == 1); step(); CHECK(*scale == 1);
+    cutscene(0); step(); CHECK(*scale != 1); CHECK(strstr(log(), "off during the cutscene"));
     menu(0, 0); step(); CHECK(*scale == 1); menu(0, 1); step(); CHECK(*scale != 1);
     unload(); CHECK(*scale == 1); CHECK(ini().find("Enabled=1") != std::string::npos);
     fputs(log(), stdout); FreeLibrary(m);

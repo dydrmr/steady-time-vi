@@ -6,10 +6,11 @@ using namespace steadytime;
 static int fails;
 #define CHECK(x) do { if (!(x)) { printf("FAIL line %d: %s\n", __LINE__, #x); fails++; } } while (0)
 struct Fake : GameClock {
-    int h = 12, writes = 0, ms = 2000; float s = 1, tod = 1.25f; bool ok = true, mission = false;
+    int h = 12, writes = 0, ms = 2000; float s = 1, tod = 1.25f; bool ok = true, mission = false, cutscene = false;
     int hour() override { return h; }
     double dayFraction() override { return h / 24.0; }
     bool onMission() override { return mission; }
+    bool inCutscene() override { return cutscene; }
     int msPerGameMinute() override { return ms; }
     float todScale(float) override { return tod; }
     bool readScale(float& o) override { o = s; return ok; }
@@ -32,7 +33,10 @@ int main() {
       g.h = 20; r.update(g, st); CHECK(std::fabs(g.s - 4) < 1e-6);     // night: 2000 / (0.5 * 1000)
       g.s = 1; r.update(g, st); CHECK(std::fabs(g.s - 4) < 1e-6);      // new session
       g.mission = true; CHECK(r.update(g, st) == State::OnMission && g.s == 1);
-      g.mission = false; Settings off = st; off.enabled = false;
+      g.cutscene = true; CHECK(r.update(g, st) == State::OnMission && g.s == 1);     // a mission's own cutscene
+      g.mission = false; CHECK(r.update(g, st) == State::InCutscene && g.s == 1);
+      g.cutscene = false; CHECK(r.update(g, st) == State::Applied && std::fabs(g.s - 4) < 1e-6);
+      Settings off = st; off.enabled = false;
       CHECK(r.update(g, off) == State::AsGame && g.s == 1);
       r.update(g, st); g.s = 0.7f;                                    // another mod takes over
       CHECK(r.update(g, st) == State::OtherMod && g.s == 0.7f);

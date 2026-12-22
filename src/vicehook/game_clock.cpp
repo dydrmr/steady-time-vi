@@ -18,6 +18,10 @@ constexpr uintptr_t kClock = 0xAB5CDC0;            // DateTime
 constexpr uintptr_t kGetMsPerGameMinute = 0x3639B0;   // int ()
 constexpr uintptr_t kGetTimeScaleForTod = 0x4345340;  // float (float fraction of the day)
 
+// BOOL (): a story cutscene is playing. Unnamed in ViceHook's list; VISE's research calls it
+// ANIMSCENE::_IS_CUTSCENE_PLAYING and saw it true for the length of each cutscene (github.com/letilav0/VISE).
+constexpr uint64_t kIsCutscenePlaying = 0x5729033625EDA6F2;
+
 void* gameAddress(uintptr_t offset) { return static_cast<char*>(vh.getGameBase()) + offset; }
 
 }  // namespace
@@ -42,6 +46,7 @@ bool ViceHookClock::attach() {
     clock_ = static_cast<const volatile DateTime*>(gameAddress(kClock));
     msPerGameMinute_ = reinterpret_cast<int(__stdcall*)()>(gameAddress(kGetMsPerGameMinute));
     todScale_ = reinterpret_cast<float(__stdcall*)(float)>(gameAddress(kGetTimeScaleForTod));
+    cutsceneNative_ = vh.nativeExists(kIsCutscenePlaying);
     return true;
 }
 
@@ -61,6 +66,13 @@ double ViceHookClock::msOfDay() {
 
 double ViceHookClock::dayFraction() { return msOfDay() / 86400000.0; }
 bool ViceHookClock::onMission() { return *onMission_ != 0; }
+
+bool ViceHookClock::inCutscene() {
+    if (!cutsceneNative_) return false;
+    vh.nativeInit(kIsCutscenePlaying);
+    return (vh.nativeCall()[0] & 0xFF) != 0;  // a BOOL: only the low byte counts
+}
+
 int ViceHookClock::msPerGameMinute() { return msPerGameMinute_(); }
 float ViceHookClock::todScale(float fraction) { return todScale_(fraction); }
 

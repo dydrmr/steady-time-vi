@@ -47,6 +47,7 @@ std::string paceText(State state, const Settings& s, int hour) {
     switch (state) {
         case State::Waiting: return "waiting";
         case State::OnMission: return "game's pace (mission)";
+        case State::InCutscene: return "game's pace (cutscene)";
         case State::OtherMod: return "set by another mod";
         case State::Failed: return "can't be changed";
         case State::AsGame: return "game's pace (off)";

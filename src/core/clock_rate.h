@@ -43,6 +43,7 @@ public:
     virtual int hour() = 0;              // 0 to 23; anything else: no clock yet
     virtual double dayFraction() = 0;    // 0 at 00:00, to 1 at 24:00
     virtual bool onMission() = 0;
+    virtual bool inCutscene() = 0;
     virtual int msPerGameMinute() = 0;   // the game's base length of a game minute
     virtual float todScale(float dayFraction) = 0;  // the game's own pace at that time of day: 2 = twice as fast
     virtual bool readScale(float& out) = 0;
@@ -53,6 +54,7 @@ enum class State {
     Waiting,    // no clock yet
     AsGame,     // switched off: the clock runs at the game's own pace
     OnMission,  // a mission is active: the game's own pace until it ends
+    InCutscene, // a cutscene is playing outside a mission: the same
     Applied,    // the clock runs at our pace
     OtherMod,   // something else set the clock's speed: left alone
     Failed,     // the clock can't be read or changed

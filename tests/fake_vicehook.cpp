@@ -37,6 +37,13 @@ E float getTextWidth(const char* t, float s) { return strlen(t) * s * 0.5f * 9 /
 E void showNotification(const char* t) { strcat(g_log, "[notify] "); strcat(g_log, t); strcat(g_log, "\n"); }
 E void logLine(const char* t) { strcat(g_log, t); strcat(g_log, "\n"); }
 E uint32_t getGameVersion() { return g_build; }
+// The only native the mod calls: is a cutscene playing. As in the game, only the low byte of the answer counts.
+static uint64_t g_native; static int g_cutscene;
+E void nativeInit(uint64_t id) { g_native = id; }
+E uint64_t* nativeCall() {
+    static uint64_t ret[16]; ret[0] = 0xAB00 | (g_native == 0x5729033625EDA6F2 && g_cutscene); return ret; }
+E BOOL nativeExists(uint64_t id) { return id == 0x5729033625EDA6F2; }
+E void fakeCutscene(int on) { g_cutscene = on; }
 E void* getGameBase() { return g_mem; }
 E void unloadHandlerRegister(HMODULE, void (*h)()) { g_unload = h; }
 static int g_reads;

@@ -112,6 +112,7 @@ std::string describe(State state, int hour) {
         case State::Waiting: return "waiting for the game's clock";
         case State::AsGame: return "off, the clock runs at the game's own pace";
         case State::OnMission: return "off during the mission, the clock runs at the game's own pace";
+        case State::InCutscene: return "off during the cutscene, the clock runs at the game's own pace";
         case State::OtherMod: return "another mod has set the clock's speed, so this one leaves it alone";
         case State::Failed: return "can't read or change the clock's pace";
         case State::Applied: break;
@@ -125,6 +126,7 @@ void run() {
     if (!vh.recentEnough()) return problem("needs ViceHook 0.12.0 or newer");
     if (!ViceHookClock::buildSupported()) return problem("doesn't know this game version (made for 1.0.2.1)");
     if (!g_clock.attach()) return problem("can't reach the game's clock");
+    if (!g_clock.knowsCutscenes()) log("can't tell when a cutscene plays, so it stays on during cutscenes outside missions");
 
     bool replaced = false;
     g_settings = loadSettings(replaced);

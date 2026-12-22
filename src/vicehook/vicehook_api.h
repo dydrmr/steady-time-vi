@@ -7,13 +7,14 @@ namespace steadytime {
 
 #define STEADYTIME_EXPORTS(X) \
     X(scriptRegister) X(scriptUnregister) X(scriptWait) \
+    X(nativeInit) X(nativeCall) \
     \
     X(drawRect) X(drawText) X(showNotification) X(logLine) \
     X(getGameVersion) X(getGameBase)
 
 // Missing before ViceHook 0.12.0.
 #define STEADYTIME_NEWER_EXPORTS(X) \
-    X(unloadHandlerRegister) X(getTextWidth) X(drawLine) X(memRead) X(memWrite) X(menuPageAdd) X(menuItemAdd)
+    X(nativeExists) X(unloadHandlerRegister) X(getTextWidth) X(drawLine) X(memRead) X(memWrite) X(menuPageAdd) X(menuItemAdd)
 
 struct ViceHookApi {
 #define X(name) decltype(&::name) name = nullptr;

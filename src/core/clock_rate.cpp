@@ -70,8 +70,9 @@ State ClockRate::update(GameClock& game, const Settings& settings) {
     }
 
     const bool mission = settings.enabled && game.onMission();
+    const bool cutscene = settings.enabled && !mission && game.inCutscene();
     float wanted = kGameScale;
-    if (settings.enabled && !mission) {
+    if (settings.enabled && !mission && !cutscene) {
         const int ms = game.msPerGameMinute();
         const float tod = game.todScale(static_cast<float>(game.dayFraction()));
         wanted = scaleFor(targetSeconds(settings, hour), ms, tod) * trim_;
@@ -86,7 +87,8 @@ State ClockRate::update(GameClock& game, const Settings& settings) {
     }
     ours_ = wanted != kGameScale;
     if (!settings.enabled) return State::AsGame;
-    return mission ? State::OnMission : State::Applied;
+    if (mission) return State::OnMission;
+    return cutscene ? State::InCutscene : State::Applied;
 }
 
 void ClockRate::release(GameClock& game) {
